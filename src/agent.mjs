@@ -24,7 +24,9 @@ const RPC = { mainnet: 'https://forno.celo.org', testnet: 'https://forno.celo-se
 export function createBuyerFetch(o) {
   const net = o.net === 'testnet' ? 'testnet' : 'mainnet';
   const caip = NETWORKS[net].caip;
-  const usdc = getAddress(NETWORKS[net].usdc);
+  // Pay in one stablecoin only: o.token (USDC | USDT), default USDC. pickToken() chooses the one the agent holds.
+  const token = (o.token || 'USDC').toUpperCase();
+  const asset = getAddress(token === 'USDT' && NETWORKS[net].usdt ? NETWORKS[net].usdt : NETWORKS[net].usdc);
   const baseFetch = o.fetchImpl ?? fetch;
   const withSelf = o.withSelf !== false;
 
@@ -39,12 +41,28 @@ export function createBuyerFetch(o) {
     return baseFetch(url, { ...init, method, headers });
   };
 
-  // 2. Payment: x402, USDC on one network only, with a strict cap.
+  // 2. Payment: x402, one stablecoin on one network only, with a strict cap.
+  // The x402 client always allows its default stablecoins with a $1 cap unless told otherwise, so set BOTH the
+  // global USD cap and our asset's atomic cap, and accept only offers in our one chosen asset on our one network.
   const account = privateKeyToAccount(o.privateKey);
   const client = new x402Client();
-  client.setSpendControls({ allowedAssets: [{ network: caip, asset: usdc, maxAmountPerPayment: String(o.maxPerPayment ?? 20000) }] });
+  const cap = String(o.maxPerPayment ?? 20000);
+  client.setSpendControls({ maxAmountPerPayment: `$${Number(cap) / 1e6}`, allowedAssets: [{ network: caip, asset, maxAmountPerPayment: cap }] });
+  client.registerPolicy((_v, reqs) => reqs.filter((r) => r.network === caip && getAddress(r.asset) === asset));
   client.register('eip155:*', new ExactEvmScheme(account, { rpcUrl: o.rpcUrl ?? RPC[net] }));
-  return { fetch: wrapFetchWithPayment(signedFetch, client), address: account.address };
+  return { fetch: wrapFetchWithPayment(signedFetch, client), address: account.address, token };
+}
+
+/** Which stablecoin to pay with: the first of USDC, USD₮ that holds at least `need` base units (default $0.01). */
+export async function pickToken(address, { net = 'mainnet', need = 10000n, rpcUrl } = {}) {
+  const { createPublicClient, http, erc20Abi } = await import('viem');
+  const c = createPublicClient({ transport: http(rpcUrl ?? RPC[net === 'testnet' ? 'testnet' : 'mainnet']) });
+  for (const [token, addr] of [['USDC', NETWORKS[net].usdc], ['USDT', NETWORKS[net].usdt]]) {
+    if (!addr) continue;
+    const bal = await c.readContract({ address: addr, abi: erc20Abi, functionName: 'balanceOf', args: [address] }).catch(() => 0n);
+    if (bal >= need) return token;
+  }
+  return 'USDC';
 }
 
 /** Decode the base64 `payment-response` header x402 returns after settlement. */
