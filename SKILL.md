@@ -14,7 +14,7 @@ Bhav only serves agents with a **Self Agent ID** (a real, unique person behind t
 npm i && npm run agent:new && npm run agent:link   # then confirms in the Self app on their phone
 npm run agent:status                               # until "verified true"
 ```
-For answers after the 3 free ones a day, they send about $0.10 USDC on Celo to the agent address `agent:new` printed.
+For answers after the 3 free ones a day, they send about $0.10 USDC or USD₮ on Celo to the agent address `agent:new` printed.
 
 ## Use it
 **As MCP tools (preferred):** `claude mcp add bhav -- node /path/to/bhav/src/mcp.mjs`

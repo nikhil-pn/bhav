@@ -34,7 +34,7 @@ Only agents with a real, unique human behind them get an answer. And the househo
 - **No human behind it? No answer.** Every request must be signed with a [Self Agent ID](https://docs.self.xyz/docs/agent-id/overview/), a zero-knowledge proof that a real, unique person stands behind the agent. Bots get `403`.
 - **Three free a day, per person. Then one cent.** The free quota belongs to the human, not the agent: ten agents from one person share it. After that, each answer costs $0.01 USDC, paid by the agent over [x402](https://x402.celo.org) on Celo mainnet. No account, no API key.
 - **The household agent's hands: [Agent Vault](https://agentvault.io).** It signs in to a store without ever seeing the password, pays for services from a capped wallet, and is refused when it hits the weekly budget its owner set.
-- **Built and checked in public.** 35 tests run the real Self verifier, x402 libraries and MCP client; a live check confirms every settlement on Celo; every claim below has a link.
+- **Built and checked in public.** 36 tests run the real Self verifier, x402 libraries and MCP client; a live check confirms every settlement on Celo; every claim below has a link.
 
 Built during Celo's *Agents Open for Business* hackathon (from 21 Nov 2026). See [Hackathon notes](#hackathon-notes).
 
@@ -88,7 +88,7 @@ curl -si "https://devbox.tail84790b.ts.net/v1/quote?q=eggs" | head -1    # HTTP/
 ```
 
 ### 3. With your own agent (10 minutes, a few cents)
-Follow **[docs/JOIN.md](docs/JOIN.md)**: make an agent key, link it to your Self app (passport or Aadhaar), ask three free questions, fund it with $0.10 USDC on Celo from your own wallet, and watch the fourth answer get paid over x402.
+Follow **[docs/JOIN.md](docs/JOIN.md)**: make an agent key, link it to your Self app (passport or Aadhaar), ask three free questions, fund it with $0.10 USDC or USD₮ on Celo (Celo's hackathon faucet gives USD₮ free), and watch the fourth answer get paid over x402.
 ```bash
 git clone https://github.com/nikhil-pn/bhav && cd bhav && npm i
 npm run agent:new && npm run agent:link     # then confirm in the Self app
@@ -115,7 +115,7 @@ node scripts/household.mjs "chicken curry cut"
 
 ### 6. Run it locally
 ```bash
-npm ci && npm test        # 35 tests, no network, no keys, no money
+npm ci && npm test        # 36 tests, no network, no keys, no money
 npm run test:live         # read-only check of the live mainnet API; confirms each settlement on Celo
 npm start                 # the service starts without secrets: gate, free answers, stats and 402 terms work
 ```
@@ -127,8 +127,8 @@ npm start                 # the service starts without secrets: gate, free answe
 | Self Agent ID: signed requests verified against the Celo registry | [`src/app.mjs#L52`](src/app.mjs#L52) `selfGate`, [`src/server.mjs#L24`](src/server.mjs#L24) | `SelfAgentVerifier` with replay protection; refusals logged and counted |
 | Free quota per human (Self nullifier) | [`src/app.mjs#L94`](src/app.mjs#L94) `spendFree` | persisted, resets at midnight UTC |
 | Self disclosures (adult, country only) | [`src/app.mjs#L83`](src/app.mjs#L83) `disclosed` | name, date of birth and ID number never read into a request |
-| x402 on Celo mainnet (server) | [`src/app.mjs#L104`](src/app.mjs#L104) `paymentMiddleware` | `exact` scheme, USDC, Celo facilitator |
-| x402 buyer with a spending cap | [`src/agent.mjs#L24`](src/agent.mjs#L24) `createBuyerFetch`, [`#L45`](src/agent.mjs#L45) `setSpendControls` | never more than $0.02 per answer, USDC on Celo only |
+| x402 on Celo mainnet (server) | [`src/app.mjs#L104`](src/app.mjs#L104) `paymentMiddleware` | `exact` scheme, USDC or USD₮, Celo facilitator |
+| x402 buyer with a spending cap | [`src/agent.mjs#L24`](src/agent.mjs#L24) `createBuyerFetch`, [`#L50`](src/agent.mjs#L50) `setSpendControls` + policy | never more than $0.02 per answer, one chosen coin on Celo only |
 | Agent Vault wallet payments | [`src/vault.mjs#L38`](src/vault.mjs#L38) `pay`, [`src/household.mjs#L18`](src/household.mjs#L18) `nearbyStores` | `payRequest` from the owner's wallet under the agent card's limits |
 | Agent Vault sign-in and owner handoff | [`src/vault-instacart.mjs#L31`](src/vault-instacart.mjs#L31), [`#L43`](src/vault-instacart.mjs#L43) | vault-opened login; captcha and email code handed to the owner |
 | MCP server and agent skill | [`src/mcp.mjs`](src/mcp.mjs), [`SKILL.md`](SKILL.md) | tools `get_price`, `my_agent`; the key stays in a local file, never in the model |
@@ -163,12 +163,12 @@ Self's six requirements, and where each one is met:
 The Bhav server holds no key that can move money: x402 payments arrive at Bhav's wallet and are settled by Celo's facilitator. A stolen server could serve wrong prices or stop serving, and could read the log of agent addresses and Self nullifier prefixes; it holds no names, dates of birth or ID numbers.
 
 ### What a stolen household-agent key can do
-Step 1's buyer key can sign x402 payments of at most $0.02 each, in USDC on Celo only (enforced in `src/agent.mjs`), from a wallet holding cents. Steps 2 to 4 hold no key: Agent Vault keeps the store password and the wallet key, and its agent card caps every payment ($0.05 each, $0.10 a week) and pauses at the limit.
+Step 1's buyer key can sign x402 payments of at most $0.02 each, only in its one chosen stablecoin (USDC or USD₮) on Celo (enforced in `src/agent.mjs`: a global cap, a per-coin cap and a one-coin policy, because the x402 client otherwise allows default stablecoins up to $1), from a wallet holding cents. Steps 2 to 4 hold no key: Agent Vault keeps the store password and the wallet key, and its agent card caps every payment ($0.05 each, $0.10 a week) and pauses at the limit.
 
 ### What the code guarantees
 - No answer without a valid Self Agent ID signature; replayed or re-targeted signatures fail ([tests](test/service.test.mjs)).
 - The free quota is per human, and a failed price lookup never uses one up.
-- The buyer never pays more than its cap, in another asset, or on another network.
+- The buyer never pays more than its cap, in another coin, or on another network, even when a server offers several coins.
 - The agent never fills a captcha or a code the site sent to the owner ([tests](test/instacart.test.mjs)).
 
 ### What you trust us for
@@ -189,7 +189,7 @@ src/vault.mjs          Agent Vault wallet payments
 src/household.mjs      the household agent's Buy lookups (open stores nearby)
 src/vault-instacart.mjs, src/vault-signin.mjs, src/vault-monday.mjs   Agent Vault sign-ins
 scripts/               household agent run, ERC-8004 + Self registration, new users, live check
-test/                  35 tests (real libraries against signature-checking fakes)
+test/                  36 tests (real libraries against signature-checking fakes)
 web/                   the website (Next.js)
 docs/                  join guide, demo script, requirements map, proof
 ```

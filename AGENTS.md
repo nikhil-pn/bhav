@@ -48,7 +48,7 @@ claude mcp add bhav -- node "$PWD/src/mcp.mjs"   # tools: get_price, my_agent (s
 ## 4. Run the tests
 
 ```bash
-npm ci && npm test      # 35 tests: the gate, the per-human quota, x402 and the Agent Vault side; no network, no keys, no money
+npm ci && npm test      # 36 tests: the gate, the per-human quota, x402 and the Agent Vault side; no network, no keys, no money
 npm run test:live       # read-only: live API health, the refusal, and each settlement confirmed on Celo mainnet
 ```
 
