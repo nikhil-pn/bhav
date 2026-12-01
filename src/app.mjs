@@ -16,7 +16,7 @@ import { paymentMiddleware, x402ResourceServer } from '@x402/express';
 import { ExactEvmScheme } from '@x402/evm/exact/server';
 
 export const NETWORKS = {
-  mainnet: { caip: 'eip155:42220', usdc: '0xcebA9300f2b948710d2653dD7B07f33A8B32118C', facilitator: 'https://api.x402.celo.org', explorer: 'https://celoscan.io' },
+  mainnet: { caip: 'eip155:42220', usdc: '0xcebA9300f2b948710d2653dD7B07f33A8B32118C', usdt: '0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e', facilitator: 'https://api.x402.celo.org', explorer: 'https://celoscan.io' },
   testnet: { caip: 'eip155:11142220', usdc: '0x01C5C0122039549AD1493B8220cABEdD739BC44E', facilitator: 'https://api.x402.sepolia.celo.org', explorer: 'https://celo-sepolia.blockscout.com' },
 };
 
@@ -103,10 +103,13 @@ export function createApp(o) {
   resourceServer.register('eip155:*', new ExactEvmScheme());
   const paid = paymentMiddleware({
     'GET /v1/quote': {
-      accepts: [{
-        scheme: 'exact', network: X402.caip, payTo: PAY_TO,
-        price: { amount: PRICE_ATOMIC, asset: getAddress(X402.usdc), extra: { name: 'USDC', version: '2' } },
-      }],
+      // USDC, or USD₮ on mainnet (Celo's faucet hands out USD₮ for exactly this). Both settle by EIP-3009.
+      accepts: [
+        { scheme: 'exact', network: X402.caip, payTo: PAY_TO,
+          price: { amount: PRICE_ATOMIC, asset: getAddress(X402.usdc), extra: { name: 'USDC', version: '2' } } },
+        ...(X402.usdt ? [{ scheme: 'exact', network: X402.caip, payTo: PAY_TO,
+          price: { amount: PRICE_ATOMIC, asset: getAddress(X402.usdt), extra: { name: 'Tether USD', version: '1' } } }] : []),
+      ],
       description: 'Cheapest live grocery price in Kochi (Zepto, Blinkit, Instamart) with a deal check against price history',
       mimeType: 'application/json',
     },
