@@ -9,7 +9,7 @@
 //      BHAV_URL, BHAV_BUYER_MAX (USDC base units, default 20000 = $0.02)
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { createBuyerFetch, readReceipt } from './agent.mjs';
+import { createBuyerFetch, readReceipt, pickToken } from './agent.mjs';
 
 const args = process.argv.slice(2);
 const flag = (n) => args.includes(n);
@@ -20,8 +20,10 @@ const base = opt('--url', process.env.BHAV_URL || 'https://devbox.tail84790b.ts.
 const envFile = process.env.BHAV_BUYER_ENV || `${homedir()}/.config/pi/bhav-buyer.env`;
 const key = readFileSync(envFile, 'utf8').match(/^BUYER_PRIVATE_KEY=(.*)$/m)[1].trim();
 
+const { privateKeyToAccount } = await import('viem/accounts');
+const token = process.env.BHAV_PAY_TOKEN || await pickToken(privateKeyToAccount(key).address, { net: process.env.X402_NETWORK === 'testnet' ? 'testnet' : 'mainnet' });
 const buyer = createBuyerFetch({
-  privateKey: key,
+  privateKey: key, token,
   net: process.env.X402_NETWORK === 'testnet' ? 'testnet' : 'mainnet', // Bhav runs on mainnet
   withSelf: !flag('--no-self'),
   maxPerPayment: process.env.BHAV_BUYER_MAX || '20000',

@@ -12,19 +12,28 @@ import { fileURLToPath } from 'node:url';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { z } from 'zod';
-import { createBuyerFetch, readReceipt } from './agent.mjs';
+import { createBuyerFetch, readReceipt, pickToken } from './agent.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const BASE = (process.env.BHAV_URL || 'https://devbox.tail84790b.ts.net').replace(/\/+$/, '');
 const KEY_FILE = (() => { const f = process.env.BHAV_BUYER_ENV || 'my-agent.env'; return isAbsolute(f) ? f : join(ROOT, f); })();
 
 let buyer = null;
+let token = process.env.BHAV_PAY_TOKEN || null;
+async function ensureToken() {
+  if (token) return token;
+  const { privateKeyToAccount } = await import('viem/accounts');
+  const key = readFileSync(KEY_FILE, 'utf8').match(/^BUYER_PRIVATE_KEY=(.*)$/m)?.[1]?.trim();
+  token = key ? await pickToken(privateKeyToAccount(key).address) : 'USDC';
+  buyer = null;            // rebuild with the chosen token
+  return token;
+}
 function getBuyer() {
   if (buyer) return buyer;
   if (!existsSync(KEY_FILE)) throw new Error(`No agent key at ${KEY_FILE}. Run "npm run agent:new" and "npm run agent:link" in the bhav folder first (see docs/JOIN.md).`);
   const key = readFileSync(KEY_FILE, 'utf8').match(/^BUYER_PRIVATE_KEY=(.*)$/m)?.[1]?.trim();
   if (!key) throw new Error(`${KEY_FILE} has no BUYER_PRIVATE_KEY line.`);
-  buyer = createBuyerFetch({ privateKey: key, net: 'mainnet', maxPerPayment: process.env.BHAV_BUYER_MAX || '20000' });
+  buyer = createBuyerFetch({ privateKey: key, net: 'mainnet', token: token || 'USDC', maxPerPayment: process.env.BHAV_BUYER_MAX || '20000' });
   return buyer;
 }
 
@@ -44,6 +53,7 @@ export function createServer() {
     inputSchema: { item: z.string().min(2).max(60).describe('The grocery item, with size or count if it matters, e.g. "eggs 30"') },
   }, async ({ item }) => {
     try {
+      if (existsSync(KEY_FILE)) await ensureToken();
       const res = await getBuyer().fetch(`${BASE}/v1/quote?q=${encodeURIComponent(item)}`);
       const body = await res.json().catch(() => ({}));
       if (res.status === 403) return text(`Refused: ${body.reason || body.error}. Your agent needs a Self Agent ID: run "npm run agent:link" and confirm in the Self app.`);
