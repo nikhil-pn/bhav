@@ -282,3 +282,18 @@ test('the registry fake answers like the real one (sanity check of the test rig)
   assert.equal(r.nullifier, 9001n);
   assert.equal(SELF_PROVIDER.length, 42);
 });
+
+test('offered USDC and USDT, the buyer pays only in the coin it chose, and the cap holds for both', async () => {
+  const dear = await startBhav({ freePerDay: 0, priceAtomic: '50000' }); // $0.05, above the $0.02 cap
+  const usdtBuyer = buyerFor(newAgent({ human: 8201 }), { token: 'USDT', maxPerPayment: 20000 });
+  await assert.rejects(async () => {
+    const r = await usdtBuyer.fetch(quoteUrl(dear));
+    if (r.status !== 200) throw new Error('status ' + r.status);
+  });
+  assert.equal(dear.facilitator.settled.length, 0, 'no coin may slip past the cap');
+
+  const cheap = await startBhav({ freePerDay: 0 }); // $0.01
+  const r = await buyerFor(newAgent({ human: 8202 }), { token: 'USDT' }).fetch(quoteUrl(cheap));
+  assert.equal(r.status, 200);
+  assert.equal(getAddress(cheap.facilitator.settled[0].asset), getAddress(NETWORKS.mainnet.usdt), 'paid in USDT as chosen');
+});
