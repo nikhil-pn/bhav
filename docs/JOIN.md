@@ -7,7 +7,7 @@ Everything is yours: your key, your phone, your wallet. Nobody else can spend yo
 ## You need
 - A phone with the **Self** app ([self.xyz](https://self.xyz), App Store / Play Store) and your **passport or Aadhaar**.
 - A laptop (Mac or Linux) with **Node 22+** (`node -v`; if older: `nvm install 22`) and git.
-- About **$0.10 of USDC on Celo** in a wallet of your own (MiniPay, Valora, MetaMask on Celo, or withdraw from an exchange that supports Celo).
+- About **$0.10 of USDC or USD₮ on Celo**. Easiest: during the hackathon, claim free USD₮ from Celo's faucet (step 5). Or use your own wallet (MiniPay, Valora, MetaMask on Celo).
 
 ## Steps
 1. **Get the code**
@@ -35,7 +35,11 @@ Everything is yours: your key, your phone, your wallet. Nobody else can spend yo
    npm run ask -- "milk 1 litre"
    ```
    Each answer says the cheapest shop, the price per kg or per piece, and whether it is a deal.
-5. **Fund your agent**: send **0.10 USDC on Celo** from your own wallet to your agent address (step 2). No CELO is needed for gas.
+5. **Fund your agent** (no CELO needed for gas), either:
+   - **free:** open Celo's hackathon faucet https://app.faucetdrops.io/faucet/celo-agentic-hackathons-usdt-c654 , enter code **QXO4ND**
+     (the third character is the letter O) and claim **0.10 USD₮** to your agent address (open until 7 Dec, first come, first served); or
+   - send **0.10 USDC or USD₮ on Celo** from your own wallet to your agent address (step 2).
+   Your agent pays with whichever of the two it holds.
 6. **Ask a 4th time (paid)**
    ```bash
    npm run ask -- "onion 1kg"
@@ -55,7 +59,7 @@ Everything is yours: your key, your phone, your wallet. Nobody else can spend yo
 | You see | Do this |
 |---|---|
 | `403 not_a_verified_human_backed_agent` | step 3 is not finished: run `npm run agent:status` until `verified true` |
-| `402` and no answer | your agent has no USDC: do step 5 (USDC on **Celo**, not another chain) |
+| `402` and no answer | your agent has no USDC or USD₮: do step 5 (on **Celo**, not another chain) |
 | `my-agent.env already exists` | fine: it shows your existing agent address |
 | anything else | send the whole output to Nikhil |
 
