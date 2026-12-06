@@ -18,7 +18,8 @@
     "agent:status": "BHAV_NETWORK=mainnet BHAV_ENV_FILE=my-agent.env node scripts/self-register.mjs status",
     "ask": "BHAV_BUYER_ENV=my-agent.env X402_NETWORK=mainnet node src/buyer.mjs",
     "mcp": "node src/mcp.mjs",
-    "demo:two-agents": "node scripts/two-agents-one-human.mjs"
+    "demo:two-agents": "node scripts/two-agents-one-human.mjs",
+    "judge": "node scripts/judge.mjs"
   },
   "dependencies": {
     "@agentvault/playwright": "https://app.agentvault.io/sdk/agentvault-playwright.tgz",
