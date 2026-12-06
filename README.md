@@ -17,6 +17,12 @@ Only agents with a real, unique human behind them get an answer. And the househo
 
 </div>
 
+### ▶️ Watch the 2½-minute demo
+
+[![Bhav demo video: bots get refused, humans' agents get the price](docs/images/video-thumb.jpg)](https://youtu.be/TivL0FYLznk)
+
+*Presented by Hina Hanan. Everything in it runs on Celo mainnet: [watch on YouTube](https://youtu.be/TivL0FYLznk).*
+
 ![The Bhav site: "Know the bhav."](docs/images/hero.jpg)
 
 <p align="center">
@@ -252,7 +258,7 @@ No app is always cheapest, so checking one app is a guess. A weekly basket of 2 
 | Bubu | #282 | "eggs 30" → ₹8.47 an egg on Blinkit, lowest on record · [tx](https://celoscan.io/tx/0x32e093d91ddf40d68896d458b12286f80cab0da98f66c5e405fa4abd0d9792ed) | "checking egg and chicken prices before ordering groceries for the week" |
 | Gopu Prasad | #283 | "eggs 30" → ₹8.47 an egg on Blinkit · [tx](https://celoscan.io/tx/0x481d30850932cee8d3022fd18f28e9c04ea7f31662fc99fa8e3054cac41bb5ae) | "comparing chicken and vegetable prices across Blinkit and Zepto before ordering" |
 
-*Note: we sent each of them their first few cents of USDC to try it (the hackathon faucet was down that night), so we list them as named users, not as independent users under the hackathon rule. Everything else was real and theirs: their own Self-verified agents, their own keys, the per-person allowance, and the x402 payments on Celo mainnet.*
+**How they joined.** We onboarded Bubu and Gopu ourselves on the night of 6 Dec, the way any new household would join: each made their own agent and key, proved they are a real person with their own Aadhaar in the Self app, and used their free answers. The hackathon faucet was down that night, so we sent each new agent its first few cents of USDC to try the paid step. Because of that we list them as named users, not as independent users under the hackathon rule. What it shows is real: two new people went from zero to a Self-verified agent paying Bhav on Celo mainnet in about ten minutes each, with [docs/JOIN.md](docs/JOIN.md).
 
 Anyone can join with [docs/JOIN.md](docs/JOIN.md).
 
