@@ -17,7 +17,8 @@ async function connect() {
 test('an MCP agent sees the Bhav tools with clear descriptions', async () => {
   const c = await connect();
   const { tools } = await c.listTools();
-  assert.deepEqual(tools.map((t) => t.name).sort(), ['get_price', 'my_agent', 'my_watches', 'rate_bhav', 'stop_watch', 'watch_price']);
+  assert.deepEqual(tools.map((t) => t.name).sort(), ['get_price', 'my_agent', 'my_onchain_watches', 'my_watches', 'rate_bhav', 'stop_watch', 'watch_on_chain', 'watch_price']);
+  assert.deepEqual(tools.find((t) => t.name === 'watch_on_chain').inputSchema.required.sort(), ['below', 'item', 'unit']);
   assert.deepEqual(tools.find((t) => t.name === 'watch_price').inputSchema.required.sort(), ['below', 'item']);
   assert.deepEqual(tools.find((t) => t.name === 'rate_bhav').inputSchema.required, ['score']);
   const gp = tools.find((t) => t.name === 'get_price');
