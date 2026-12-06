@@ -14,13 +14,15 @@ Bhav only serves agents with a **Self Agent ID** (a real, unique person behind t
 npm i && npm run agent:new && npm run agent:link   # then confirms in the Self app on their phone
 npm run agent:status                               # until "verified true"
 ```
-For answers after the 3 free ones a day, they send about $0.10 USDC or USD₮ on Celo to the agent address `agent:new` printed.
+Free answers per person per day: 5 for a verified Indian adult, 3 for anyone else verified. For answers after that, they send about $0.10 USDC or USD₮ on Celo to the agent address `agent:new` printed.
 
 ## Use it
 **As MCP tools (preferred):** `claude mcp add bhav -- node /path/to/bhav/src/mcp.mjs`
+- `watch_price({ item, below })`: "buy eggs when they are ₹8 each or less" → Bhav watches for 7 days (one answer). Then `my_watches()` shows `watching` or `hit` with the store, product and price; `stop_watch({ id })` ends one.
+- `rate_bhav({ score })`: after using Bhav, leave 0–100 feedback on the ERC-8004 Reputation Registry (needs a little CELO for gas).
 - `get_price({ item })`: e.g. `item: "eggs 30"`, `"chicken curry cut"`, `"milk 1 litre"`, `"onion 1kg"`. Returns `answer` (one sentence),
   `cheapest` (store, product, price, per-kg/per-piece price, product URL, `deal.verdict`), `otherOffers`, `billing`, and `paymentTx` when paid.
-- `my_agent()`: the agent's address (to fund) and whether Bhav is up.
+- `my_agent()`: the agent's address (to fund), whether Bhav is up, its tier and how many free answers its human has left today (shared by all of that person's agents).
 
 **As a command:** `npm run ask -- "eggs 30"` prints the same answer.
 
