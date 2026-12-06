@@ -289,3 +289,19 @@ test('/v1/me shows when the human proof expires, and a watch never outlives it',
   const w = (await get(a, watch(bhav, 'eggs 30', 5), { method: 'POST' })).body.watch;
   assert.equal(w.expiresAt, new Date(inTwoDays * 1000).toISOString(), 'capped at the proof expiry, not 7 days');
 });
+
+test('a price answer says when the item is usually cheapest, and says so when there is no pattern', async () => {
+  const { readFileSync } = await import('node:fs');
+  const savings = JSON.parse(readFileSync(new URL('../data/savings.json', import.meta.url), 'utf8'));
+  const dir = mkdtempSync(join(tmpdir(), 'bhav-win-')); dirs.push(dir);
+  const verifier = SelfAgentVerifier.create().network('mainnet').rpc(registry.url).sybilLimit(10).includeCredentials().build();
+  const app = createApp({ net: 'mainnet', payTo: PAY_TO, verifier, facilitator: fakeFacilitator(), quote: priceStub().quote, dataDir: dir, savings });
+  const s = await new Promise((r) => { const x = app.listen(0, '127.0.0.1', () => r(x)); }); servers.push(s);
+  const a = buyerFor(newAgent({ human: 9120 }));
+  const curry = (await get(a, `http://127.0.0.1:${s.address().port}/v1/quote?q=chicken%20curry%20cut`)).body.buyWindow;
+  assert.equal(curry.pattern, true);
+  assert.ok(curry.gapPct >= 2 && curry.medianAtDearest > curry.median);
+  const eggs = (await get(a, `http://127.0.0.1:${s.address().port}/v1/quote?q=eggs%2030`)).body.buyWindow;
+  assert.equal(eggs.pattern, false);
+  assert.equal((await get(a, `http://127.0.0.1:${s.address().port}/v1/quote?q=onion`)).body.buyWindow, null);
+});
