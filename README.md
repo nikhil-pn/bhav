@@ -32,9 +32,11 @@ Only agents with a real, unique human behind them get an answer. And the househo
 
 - **Bhav (भाव) means price.** Ask for "chicken curry cut" or "eggs 30" and Bhav checks Zepto, Blinkit and Instamart in Kochi right now, prices everything per kg or per piece, and says whether the cheapest is a deal against our own price archive.
 - **No human behind it? No answer.** Every request must be signed with a [Self Agent ID](https://docs.self.xyz/docs/agent-id/overview/), a zero-knowledge proof that a real, unique person stands behind the agent. Bots get `403`.
-- **Three free a day, per person. Then one cent.** The free quota belongs to the human, not the agent: ten agents from one person share it. After that, each answer costs $0.01 USDC, paid by the agent over [x402](https://x402.celo.org) on Celo mainnet. No account, no API key.
+- **Who is behind the agent changes what it gets.** A verified Indian adult, the household Bhav is built for, gets 5 free answers a day; any other verified human gets 3. The allowance belongs to the person, not the agent: ten agents from one person share it. After that, each answer costs $0.01 USDC or USD₮, paid by the agent over [x402](https://x402.celo.org) on Celo mainnet. No account, no API key.
+- **Buy only below your price.** "Tell me when eggs are ₹8 each or less": an agent sets a price watch for one answer, Bhav checks the three stores every 30 minutes for a week, and every agent of that person sees the hit.
 - **The household agent's hands: [Agent Vault](https://agentvault.io).** It signs in to a store without ever seeing the password, pays for services from a capped wallet, and is refused when it hits the weekly budget its owner set.
-- **Built and checked in public.** 36 tests run the real Self verifier, x402 libraries and MCP client; a live check confirms every settlement on Celo; every claim below has a link.
+- **Any AI assistant can use it.** An MCP server gives Claude, Cursor or any MCP agent six tools (price, watch, watches, stop, my allowance, rate Bhav on ERC-8004), and a public [agent card](https://devbox.tail84790b.ts.net/.well-known/agent-card.json) tells other agents what Bhav sells and how to pay.
+- **Built and checked in public.** 51 tests run the real Self verifier, x402 libraries and MCP client; a live check confirms every settlement on Celo; every claim below has a link.
 
 Built during Celo's *Agents Open for Business* hackathon (from 21 Nov 2026). See [Hackathon notes](#hackathon-notes).
 
@@ -58,20 +60,23 @@ As of 6 December 2026, `/v1/stats` shows 9 agent answers (7 free, 2 paid), 7 ref
 ```mermaid
 flowchart LR
   A["Agent signs the request<br/>with its Self Agent ID"] -->|"no human behind it"| R["403 refused"]
-  A -->|"human-backed"| Q{"Free answers left<br/>for this human?"}
-  Q -->|"yes (3 a day)"| P["Live prices: Zepto,<br/>Blinkit, Instamart"]
-  Q -->|"no"| X["402: $0.01 USDC<br/>over x402 on Celo"]
+  A -->|"human-backed"| T["Tier from the Self proof:<br/>Indian adult 5/day, others 3/day"]
+  T --> Q{"Free answers left<br/>for this human?"}
+  Q -->|"yes"| P["Live prices: Zepto,<br/>Blinkit, Instamart"]
+  Q -->|"no"| X["402: $0.01 USDC or USD₮<br/>over x402 on Celo"]
   X -->|"agent pays, retries"| P
+  P --> W["Price watch: checked<br/>every 30 min for 7 days"]
   P --> H["Household agent acts<br/>through Agent Vault"]
   H --> S["Store sign-in,<br/>no password seen"]
   H --> B["Paid lookups on Buy,<br/>under a weekly budget"]
 ```
 
 1. **The gate.** Bhav verifies each request's Self Agent ID signature against the Self registry on Celo mainnet (`src/app.mjs`). It refuses a missing ID, an agent with no human proof, an expired proof, a proof from anyone but Self, and a replayed or re-targeted signature.
-2. **The quota.** Free answers are counted per *human* (the Self nullifier), so one person cannot multiply them with more agents. The answer also says what the human chose to disclose: only whether they are an adult and their ID's country.
+2. **The tier and the quota.** What the human disclosed sets the tier: an adult with an Indian ID gets the household tier (5 free a day), any other verified human the standard tier (3). Bhav reads only those two facts. Free answers are counted per *human* (the Self nullifier), so one person cannot multiply them with more agents; `GET /v1/me` shows any of their agents the same shared allowance.
 3. **The price.** Bhav opens each store's real search page in headless Chrome and reads the JSON the page itself loads, then compares prices per kg or per piece with our archive (collected July to November 2026).
-4. **The payment.** Over the quota, Bhav answers `402` with x402 terms: $0.01 USDC on Celo mainnet. The agent signs an EIP-3009 authorization (no gas) and retries; Celo's facilitator settles it.
-5. **The household agent.** It holds no password, card or wallet key. Agent Vault does: it types the store login into its own browser, pays Buy services from the owner's wallet, and stops the agent at the card's limits.
+4. **The payment.** Over the quota, Bhav answers `402` with x402 terms: $0.01 USDC or USD₮ on Celo mainnet. The agent signs an EIP-3009 authorization (no gas) and retries; Celo's facilitator settles it.
+5. **The watch.** `POST /v1/watch?q=eggs 30&below=8` costs one answer (free or x402). Bhav checks every live watch every 30 minutes for 7 days and marks the first price at or below the target; the human's agents poll `GET /v1/watches`. Bhav never calls a URL a caller gives it.
+6. **The household agent.** It holds no password, card or wallet key. Agent Vault does: it types the store login into its own browser, pays Buy services from the owner's wallet, and stops the agent at the card's limits.
 
 ![The live demo: one question, three shops, priced per piece and compared with the usual price](docs/images/live-demo.jpg)
 
@@ -85,7 +90,23 @@ Open [bhav.exprmnts.fun](https://bhav.exprmnts.fun), ask for an item (free, rate
 ### 2. As a bot (one command)
 ```bash
 curl -si "https://devbox.tail84790b.ts.net/v1/quote?q=eggs" | head -1    # HTTP/2 403
+curl -s https://devbox.tail84790b.ts.net/.well-known/agent-card.json      # what Bhav sells, tiers, how to pay
 ```
+
+### 2b. Two agents, one person, one allowance (live, Celo mainnet)
+```bash
+npm run demo:two-agents -- --pay
+```
+```text
+🤖 bot, no human behind it      → 403 human_backed_agents_only
+🧑 agent A 0x964F…7334 (Self #212) → human 192698748124…, tier household, 5/5 free left today
+🧑 agent B 0x33A8…3b9F (Self #211) → human 192698748124…, tier household, 5/5 free left today
+   same person behind both agents → one shared allowance
+   A asks "eggs 30" → 200 · free · 4 left · 0.6 s
+     Cheapest eggs 30: ₹8.47/egg on Blinkit (Nila Eggs 30 pcs Fresh White Eggs, 30 pcs for ₹254), 5% below its usual ₹267, its lowest price on record — a real deal.
+   now: A sees 4 free left, B sees 4 free left (1 used by this person today)
+```
+(First run, 6 Dec 2026. With `--pay`, A and B keep alternating until the person's free answers are gone, then A pays $0.01 over x402.)
 
 ### 3. With your own agent (10 minutes, a few cents)
 Follow **[docs/JOIN.md](docs/JOIN.md)**: make an agent key, link it to your Self app (passport or Aadhaar), ask three free questions, fund it with $0.10 USDC or USD₮ on Celo (Celo's hackathon faucet gives USD₮ free), and watch the fourth answer get paid over x402.
@@ -102,6 +123,16 @@ claude mcp add bhav -- node "$PWD/src/mcp.mjs"
 ```
 Then ask the assistant "where is milk cheapest in Kochi right now?": it calls `get_price`, signs with its Self Agent ID and pays the cent itself. Live run: Milma milk at ₹54/L on Instamart, paid over x402 from MCP ([tx](https://celoscan.io/tx/0x0c3b85edefffd6994bc3497e6bd8d402b71836e69db27a54eaf9a5c1e6ef699f)).
 
+| MCP tool | What it does | Costs |
+|---|---|---|
+| `get_price(item)` | cheapest offer now across the three stores, per kg or per piece, with the deal verdict | one answer |
+| `watch_price(item, below)` | watch an item for 7 days; reports the first price at or below the target | one answer |
+| `my_watches()` · `stop_watch(id)` | the person's watches and hits, shared by all their agents | free |
+| `my_agent()` | the agent's address, tier, and free answers its person has left today | free |
+| `rate_bhav(score)` | public feedback for Bhav (#10088) on the ERC-8004 Reputation Registry | one tagged tx, gas only |
+
+Live run through MCP on 6 Dec 2026: "tell me when 30 eggs are ₹8 each or less" → `watch_price` → watch `310f94cc`, eggs at ₹8.47 on Blinkit, checked every 30 minutes until 13 Dec.
+
 ### 5. The household agent, end to end
 ```bash
 node scripts/household.mjs "chicken curry cut"
@@ -115,7 +146,7 @@ node scripts/household.mjs "chicken curry cut"
 
 ### 6. Run it locally
 ```bash
-npm ci && npm test        # 36 tests, no network, no keys, no money
+npm ci && npm test        # 51 tests, no network, no keys, no money
 npm run test:live         # read-only check of the live mainnet API; confirms each settlement on Celo
 npm start                 # the service starts without secrets: gate, free answers, stats and 402 terms work
 ```
@@ -124,14 +155,18 @@ npm start                 # the service starts without secrets: gate, free answe
 
 | Technology | Where in the code | Notes |
 |---|---|---|
-| Self Agent ID: signed requests verified against the Celo registry | [`src/app.mjs#L52`](src/app.mjs#L52) `selfGate`, [`src/server.mjs#L24`](src/server.mjs#L24) | `SelfAgentVerifier` with replay protection; refusals logged and counted |
-| Free quota per human (Self nullifier) | [`src/app.mjs#L94`](src/app.mjs#L94) `spendFree` | persisted, resets at midnight UTC |
-| Self disclosures (adult, country only) | [`src/app.mjs#L83`](src/app.mjs#L83) `disclosed` | name, date of birth and ID number never read into a request |
-| x402 on Celo mainnet (server) | [`src/app.mjs#L104`](src/app.mjs#L104) `paymentMiddleware` | `exact` scheme, USDC or USD₮, Celo facilitator |
+| Self Agent ID: signed requests verified against the Celo registry | [`src/app.mjs#L70`](src/app.mjs#L70) `selfGate`, [`src/server.mjs#L24`](src/server.mjs#L24) | `SelfAgentVerifier` with replay protection; refusals logged and counted |
+| Identity changes the product: tier from the Self proof | [`src/app.mjs#L108`](src/app.mjs#L108) `tierOf` | adult + Indian ID → household tier (5/day), other verified humans 3/day |
+| Free quota per human (Self nullifier), shared by all their agents | [`src/app.mjs#L120`](src/app.mjs#L120) `spendFree`, [`#L197`](src/app.mjs#L197) `/v1/me` | persisted, resets at midnight UTC |
+| Self disclosures (adult, country only) | [`src/app.mjs#L101`](src/app.mjs#L101) `disclosed` | name, date of birth and ID number never read into a request |
+| x402 on Celo mainnet (server) | [`src/app.mjs#L137`](src/app.mjs#L137) `paymentMiddleware`, [`#L148`](src/app.mjs#L148) `freeOrPaid` | `exact` scheme, USDC or USD₮, Celo facilitator; quotes and watches |
+| Price watches | [`src/app.mjs#L226`](src/app.mjs#L226) `POST /v1/watch`, [`#L274`](src/app.mjs#L274) `checkWatches`, [`src/server.mjs#L90`](src/server.mjs#L90) | one answer per watch; checked every 30 min for 7 days; private to the human |
+| Agent card (discovery) | [`src/app.mjs#L302`](src/app.mjs#L302), [`agent.json`](agent.json) | A2A-style card: skills, tiers, x402 terms; listed in the ERC-8004 registration file |
+| ERC-8004 reputation | [`src/server.mjs#L44`](src/server.mjs#L44) reader, [`src/mcp.mjs#L134`](src/mcp.mjs#L134) `rate_bhav` | Reputation Registry `0x8004BAa1…9b63`, read at `/v1/reputation` |
 | x402 buyer with a spending cap | [`src/agent.mjs#L24`](src/agent.mjs#L24) `createBuyerFetch`, [`#L50`](src/agent.mjs#L50) `setSpendControls` + policy | never more than $0.02 per answer, one chosen coin on Celo only |
 | Agent Vault wallet payments | [`src/vault.mjs#L38`](src/vault.mjs#L38) `pay`, [`src/household.mjs#L18`](src/household.mjs#L18) `nearbyStores` | `payRequest` from the owner's wallet under the agent card's limits |
 | Agent Vault sign-in and owner handoff | [`src/vault-instacart.mjs#L31`](src/vault-instacart.mjs#L31), [`#L43`](src/vault-instacart.mjs#L43) | vault-opened login; captcha and email code handed to the owner |
-| MCP server and agent skill | [`src/mcp.mjs`](src/mcp.mjs), [`SKILL.md`](SKILL.md) | tools `get_price`, `my_agent`; the key stays in a local file, never in the model |
+| MCP server and agent skill | [`src/mcp.mjs`](src/mcp.mjs), [`SKILL.md`](SKILL.md) | six tools (table above); the key stays in a local file, never in the model |
 | ERC-8004 identities | [`scripts/register-8004.mjs`](scripts/register-8004.mjs), [`agent.json`](agent.json), [`household-agent.json`](household-agent.json) | #10088 and #10164 on Celo mainnet |
 | Attribution tag on every transaction we send | [`scripts/chain.mjs`](scripts/chain.mjs) `withAttribution` | tag `celo_bc5d483f879e` (Loops: tag seen, agent wallet on file) |
 
@@ -143,7 +178,20 @@ npm start                 # the service starts without secrets: gate, free answe
 | [Agent Vault: Online & Onchain Checkouts](#agent-vault-online--onchain-checkouts) | An agent that signs in without seeing a password and pays from a capped wallet that refuses it at the limit. |
 
 ### Self Agent ID: Verified Agent Payments
-A know-your-agent gateway for a paid data API. Every request is signed; an agent with no human behind it is refused before any work is done; the free quota is per human, not per agent; and only then does x402 charge. This is what the host asked for on the kickoff stream ("an x402 API that only serves human-backed agents, with limits per person"), with real data behind it: live Indian grocery prices that no other agent service sells.
+A know-your-agent gateway for a paid data API. Every request is signed; an agent with no human behind it is refused before any work is done; what the human proved sets the tier; the free allowance is per human, not per agent; and only then does x402 charge.
+
+| Track requirement | Bhav |
+|---|---|
+| Agent registered with Self Agent ID on Celo mainnet | Bhav **#211**, household buyer **#212** ([`agent-api.self.xyz/…/211`](https://agent-api.self.xyz/api/agent/info/42220/211)) |
+| x402 payment through Celo's facilitator | [settlement 1](https://celoscan.io/tx/0x6113bb79235a96b96b362d88002cb4eec62a2d1a59f68db9cb9d2ce7b37b7090) · [settlement 2 (from MCP)](https://celoscan.io/tx/0x0c3b85edefffd6994bc3497e6bd8d402b71836e69db27a54eaf9a5c1e6ef699f) |
+| Identity changes what the product does | the gate [`src/app.mjs#L70`](src/app.mjs#L70) and the tier [`#L108`](src/app.mjs#L108): no human → 403; Indian adult → 5 free a day; other verified human → 3 |
+| A verified agent pays and an unverified one is turned away | `npm run demo:two-agents -- --pay` and the website's bot button |
+| Two agents of the same person share one limit | [`#L120`](src/app.mjs#L120) keyed on the Self nullifier; [test](test/features.test.mjs); demo above |
+| ERC-8004 identity | #10088 (Bhav), #10164 (household agent) |
+
+**Who uses it.** Besides our own household agent, **[Purser](https://github.com/Spagero763/purser)**, another team's agent in this hackathon, is a Self-verified buyer (Self Agent ID **#248**, ERC-8004 #10221). Its project page names Bhav as a seller that only serves verified buyers, and it got its first Bhav answer on 3 Dec 2026 (`/v1/stats`). That answer was free; no outside agent has paid yet. Anyone can join with [docs/JOIN.md](docs/JOIN.md).
+
+**Why it matters, and how it differs from a plain gate.** Self's own [bull case for agentic commerce](https://self.xyz/blog/a-bull-case-for-agentic-commerce) names agents that "track price movements" and buy only below a price. Bhav is that, for Indian groceries: live prices from the three quick-commerce apps households actually use, a deal check against months of history, and price watches. The gate is how it stays fair: one person, one allowance, and identity that changes the product (the household tier), not just a yes/no.
 
 ### Agent Vault: Online & Onchain Checkouts
 Self's six requirements, and where each one is met:
@@ -170,6 +218,8 @@ Step 1's buyer key can sign x402 payments of at most $0.02 each, only in its one
 - The free quota is per human, and a failed price lookup never uses one up.
 - The buyer never pays more than its cap, in another coin, or on another network, even when a server offers several coins.
 - The agent never fills a captcha or a code the site sent to the owner ([tests](test/instacart.test.mjs)).
+- Watches belong to the person who made them: another person can neither list nor stop them, a person has at most 5 live watches, and a refused or failed watch costs nothing ([tests](test/features.test.mjs)).
+- Bhav never fetches a URL a caller supplies (watches are polled, not pushed), so it cannot be turned against other servers.
 
 ### What you trust us for
 - That the prices are what the stores showed (each answer links to the product page; prices are scraped live, not stored).
@@ -179,17 +229,17 @@ Step 1's buyer key can sign x402 payments of at most $0.02 each, only in its one
 ## Repository
 
 ```text
-src/app.mjs            the service: Self gate, quota per human, x402, demo lane, stats
+src/app.mjs            the service: Self gate, tiers, quota per human, x402, price watches, agent card, demo lane, stats
 src/server.mjs         wires the real Self verifier, Celo facilitator and live prices
 src/agent.mjs          the buyer agent's client: signs with Self Agent ID, pays x402 under a cap
 src/buyer.mjs          CLI for the buyer agent (npm run ask)
-src/mcp.mjs            MCP server: get_price and my_agent for any MCP agent
+src/mcp.mjs            MCP server: get_price, watch_price, my_watches, stop_watch, my_agent, rate_bhav
 src/prices/            live store search (Zepto, Blinkit, Instamart) and the price archive check
 src/vault.mjs          Agent Vault wallet payments
 src/household.mjs      the household agent's Buy lookups (open stores nearby)
 src/vault-instacart.mjs, src/vault-signin.mjs, src/vault-monday.mjs   Agent Vault sign-ins
-scripts/               household agent run, ERC-8004 + Self registration, new users, live check
-test/                  36 tests (real libraries against signature-checking fakes)
+scripts/               two-agents demo, household agent run, ERC-8004 + Self registration, new users, live check
+test/                  51 tests (real libraries against signature-checking fakes, incl. an end-to-end MCP client)
 web/                   the website (Next.js)
 docs/                  join guide, demo script, requirements map, proof
 ```
