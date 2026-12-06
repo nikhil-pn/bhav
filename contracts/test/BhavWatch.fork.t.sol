@@ -273,6 +273,43 @@ contract BhavWatchForkTest is Test {
         watch.open("eggs 30", 800, 1, uint40(block.timestamp + 1 days));
     }
 
+    /// The exact constructor values contracts/script/deploy.mjs uses deploy and work on the fork.
+    function test_productionConstructorValues() public {
+        BhavWatch prod = new BhavWatch(address(REGISTRY), address(USDT), BHAV, BHAV, 20_000, 3, 7 days);
+        assertEq(address(prod.registry()), address(REGISTRY));
+        assertEq(address(prod.token()), address(USDT));
+        assertEq(prod.attester(), BHAV);
+        assertEq(prod.payee(), BHAV);
+        assertEq(prod.fee(), 20_000);
+        assertEq(prod.maxOpenPerHuman(), 3);
+        assertEq(prod.maxDuration(), 7 days);
+        (, string memory name, string memory version, uint256 chainId, address verifying,,) =
+            prod.eip712Domain();
+        assertEq(name, "BhavWatch");
+        assertEq(version, "1");
+        assertEq(chainId, 42220);
+        assertEq(verifying, address(prod));
+
+        vm.prank(HOUSEHOLD);
+        USDT.approve(address(prod), 20_000);
+        vm.prank(HOUSEHOLD);
+        uint256 id = prod.open("eggs 30", 800, 1, uint40(block.timestamp + 7 days));
+        assertEq(id, 1);
+        assertEq(USDT.balanceOf(address(prod)), 20_000);
+    }
+
+    /// Only successful calls, for `forge test --match-test test_gasSuccessPaths --isolate --gas-report`.
+    function test_gasSuccessPaths() public {
+        uint256 a = _open(OTHER); // first watch of this human
+        uint256 b = _open(OTHER); // second
+        vm.warp(block.timestamp + 1);
+        uint40 seen = uint40(block.timestamp);
+        bytes memory sig = _sign(a, 790, seen, "zepto", "zepto:eggs-30-farm");
+        watch.fill(a, 790, seen, "zepto", "zepto:eggs-30-farm", sig); // payee balance 0 -> fee
+        vm.warp(uint256(watch.getWatch(b).expiry) + 1);
+        watch.refund(b);
+    }
+
     function test_liveProviderIsSelf() public view {
         address p = REGISTRY.selfProofProvider();
         assertTrue(p != address(0));
