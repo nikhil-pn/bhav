@@ -195,6 +195,16 @@ A know-your-agent gateway for a paid data API. Every request is signed; an agent
 | Two agents of the same person share one limit | [`#L125`](src/app.mjs#L125) keyed on the Self nullifier; [test](test/features.test.mjs); demo above |
 | ERC-8004 identity | #10088 (Bhav), #10164 (household agent) |
 
+**What it saves a Kochi household.** From our own archive (620,588 price records, 17 Jul – 10 Nov 2026), comparing each store's cheapest in-stock offer hour by hour ([`scripts/savings.mjs`](scripts/savings.mjs), re-run it; live at [`/v1/savings`](https://devbox.tail84790b.ts.net/v1/savings)):
+
+| Item | Hours compared | Cheapest (median) | Dearest app's best (median) | Median gap | Which app was cheapest |
+|---|---|---|---|---|---|
+| Chicken curry cut | 2,626 | ₹284/kg | ₹330/kg | 17% | Zepto 61% · Blinkit 27% · Instamart 12% of hours |
+| Chicken breast | 2,000 | ₹448/kg | ₹553/kg | 12% | Zepto 82% · Instamart 18% |
+| Eggs | 2,285 | ₹8.13 each | ₹8.58 each | 4% | Zepto 62% · Instamart 38% |
+
+No app is always cheapest, so checking one app is a guess. A weekly basket of 2 kg curry cut and 30 eggs costs **₹812 at the cheapest app vs ₹917 at the dearest (₹105 a week, about ₹5,500 a year)**, or ₹48 a week against a random app. A watch at the 10th-percentile price (₹250/kg curry cut) saves more. It also replaces opening three apps before every order. Caveats: across brands; delivery fees and coupons excluded; the archive ends 10 Nov 2026.
+
 **Who uses it.** Besides our own household agent, **[Purser](https://github.com/Spagero763/purser)**, another team's agent in this hackathon, is a Self-verified buyer (Self Agent ID **#248**, ERC-8004 #10221). Its project page names Bhav as a seller that only serves verified buyers, and it got its first Bhav answer on 3 Dec 2026 (`/v1/stats`). That answer was free; no outside agent has paid yet. Anyone can join with [docs/JOIN.md](docs/JOIN.md).
 
 **Why it matters, and how it differs from a plain gate.** Self's own [bull case for agentic commerce](https://self.xyz/blog/a-bull-case-for-agentic-commerce) names agents that "track price movements" and buy only below a price. Bhav is that, for Indian groceries: live prices from the three quick-commerce apps households actually use, a deal check against months of history, and price watches. The gate is how it stays fair: one person, one allowance, and identity that changes the product (the household tier), not just a yes/no.
