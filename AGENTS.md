@@ -11,6 +11,15 @@ git clone https://github.com/nikhil-pn/bhav && cd bhav && npm ci && npm run judg
 # sameHuman(#211,#248) = false, ERC-8004 owners, reputation, public stats, each x402 settlement on Celo, savings
 ```
 
+## 0b. BhavWatch on chain (Celo mainnet, verified source)
+
+```bash
+cast call 0x99561167749860957a6fd20302e1f531742972a6 "maxOpenPerHuman()(uint8)" --rpc-url https://forno.celo.org        # 3
+cast call 0x99561167749860957a6fd20302e1f531742972a6 "registry()(address)" --rpc-url https://forno.celo.org              # Self registry
+cast receipt 0x1723896c2831e934d50b36f504ca45f163ff2245f422ff09e35e55eb57c0ad04 status --rpc-url https://forno.celo.org  # 0: the same person's 4th watch, HumanCapReached
+cd contracts && forge test     # 33 tests; 13 on a fork of live Celo with agents #211, #212, #248
+```
+
 ## 1. See it work (no setup)
 
 ```bash
