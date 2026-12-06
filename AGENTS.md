@@ -7,7 +7,7 @@ Bhav's API: `https://devbox.tail84790b.ts.net` (Celo **mainnet**). Website: http
 
 ```bash
 git clone https://github.com/nikhil-pn/bhav && cd bhav && npm ci && npm run judge
-# 17 PASS/FAIL lines (incl. BhavWatch: config, a bot's NotHumanBacked, the on-chain HumanCapReached revert, a real fill): the gate (403), watches gated, agent card, Self #211 verified + fresh, sameHuman(#211,#212) = true,
+# 18 PASS/FAIL lines (incl. the team vs outside split, and BhavWatch: config, a bot's NotHumanBacked, the on-chain HumanCapReached revert, a real fill): the gate (403), watches gated, agent card, Self #211 verified + fresh, sameHuman(#211,#212) = true,
 # sameHuman(#211,#248) = false, ERC-8004 owners, reputation, public stats, each x402 settlement on Celo, savings
 ```
 

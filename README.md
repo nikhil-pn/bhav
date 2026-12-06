@@ -190,7 +190,7 @@ Stores tried and why they are not used: instacart.com (signed in 28 Nov, but US-
 ```bash
 npm ci && npm test        # 58 tests, no network, no keys, no money
 npm run contracts:test    # 33 Foundry tests (13 on a fork of live Celo) + 2 Node tests of the EIP-712 signer
-npm run judge             # 17 read-only PASS/FAIL checks of every claim: gate, Self registry (sameHuman), ERC-8004, settlements, BhavWatch
+npm run judge             # 18 read-only PASS/FAIL checks of every claim: gate, Self registry (sameHuman), ERC-8004, settlements, BhavWatch
 npm run test:live         # read-only check of the live mainnet API; confirms each settlement on Celo
 npm start                 # the service starts without secrets: gate, free answers, stats and 402 terms work
 ```
