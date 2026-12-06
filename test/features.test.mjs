@@ -16,7 +16,8 @@ const PAY_TO = '0x33A80697Ac038279ca8d70F4c2Cef82672683b9F';
 let registry;
 const dirs = [];
 const servers = [];
-before(async () => { registry = await startFakeRegistry(); });
+// Bhav itself is a Self-verified seller (as on mainnet: Self #211), so buyers that check their payee will pay it.
+before(async () => { registry = await startFakeRegistry(); registry.agents.set(PAY_TO.toLowerCase(), { id: 211, human: 1 }); });
 after(() => { registry.close(); for (const s of servers) s.close(); for (const d of dirs) rmSync(d, { recursive: true, force: true }); });
 
 /** A price stub whose cheapest egg price the test can move. */
@@ -251,4 +252,29 @@ test('the reputation readout is cached and says when it is unavailable', async (
   assert.equal(reads, 1);
   const none = await startBhav();
   assert.deepEqual(await (await fetch(`${none.base}/v1/reputation`)).json(), { available: false });
+});
+
+// ── Know your seller: identity decides who gets paid, too ───────────────────
+
+test('the buyer refuses to pay a seller whose payTo has no human behind it, and nothing is settled', async () => {
+  const strangerPayTo = privateKeyToAccount(generatePrivateKey()).address; // not in the Self registry
+  const dataDir = mkdtempSync(join(tmpdir(), 'bhav-payee-')); dirs.push(dataDir);
+  const facilitator = fakeFacilitator();
+  const verifier = SelfAgentVerifier.create().network('mainnet').rpc(registry.url).sybilLimit(10).includeCredentials().build();
+  const app = createApp({ net: 'mainnet', payTo: strangerPayTo, verifier, facilitator, dataDir, quote: priceStub().quote, freePerDay: 0 });
+  const s = await new Promise((r) => { const x = app.listen(0, '127.0.0.1', () => r(x)); }); servers.push(s);
+  const buyer = buyerFor(newAgent({ human: 9100 }));
+  await assert.rejects(async () => { const r = await buyer.fetch(`http://127.0.0.1:${s.address().port}/v1/quote?q=eggs`); if (r.status !== 200) throw new Error(`status ${r.status}`); });
+  assert.equal(facilitator.settled.length, 0, 'no payment was made to an unverified payee');
+  assert.equal(buyer.payeeChecks.get(strangerPayTo).ok, false);
+  assert.match(buyer.payeeChecks.get(strangerPayTo).reason, /no Self Agent ID/);
+});
+
+test('…and pays a seller that is Self-verified (the check is cached per payee)', async () => {
+  const bhav = await startBhav({ freePerDay: 0 });
+  const buyer = buyerFor(newAgent({ human: 9101 }));
+  assert.equal((await buyer.fetch(`${bhav.base}/v1/quote?q=eggs`)).status, 200);
+  assert.equal((await buyer.fetch(`${bhav.base}/v1/quote?q=milk`)).status, 200);
+  assert.deepEqual(buyer.payeeChecks.get(PAY_TO), { ok: true, agentId: '211' });
+  assert.equal(bhav.facilitator.settled.length, 2);
 });

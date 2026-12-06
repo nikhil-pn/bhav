@@ -20,7 +20,8 @@ let registry;
 const dirs = [];
 const servers = [];
 
-before(async () => { registry = await startFakeRegistry(); });
+// Bhav itself is a Self-verified seller (as on mainnet: Self #211), so buyers that check their payee will pay it.
+before(async () => { registry = await startFakeRegistry(); registry.agents.set(PAY_TO.toLowerCase(), { id: 211, human: 1 }); });
 after(() => { registry.close(); for (const s of servers) s.close(); for (const d of dirs) rmSync(d, { recursive: true, force: true }); });
 
 /** A fresh Bhav on a random port, wired to the fake registry + facilitator. */
