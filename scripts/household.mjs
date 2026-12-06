@@ -6,10 +6,10 @@
 //      Out of stock, or above its usual price → fall back:
 //   3. Agent Vault wallet: it pays $0.04 on Buy (Google Places) for supermarkets open nearby, from the owner's
 //      Agent Vault wallet, under the agent card's weekly grocery-research budget.
-//   4. Agent Vault store: it signs in to dailyfish.in (Kochi) with a vault-minted password and prepares the order with
-//      the owner's name, phone and address as vault tokens; cash on delivery. --place places it (once).
+//   4. Agent Vault sign-in: it signs in to the household's Kerala grocery account (keralaspicesonline.com) with a
+//      vault-minted password nobody has seen. Nothing is ordered.
 //   5. Agent Vault limit (--limit): it keeps looking up until the weekly budget would be passed; Agent Vault refuses.
-// Usage: node scripts/household.mjs "chicken curry cut" [--fallback] [--place] [--limit] [--qty 1]
+// Usage: node scripts/household.mjs "chicken curry cut" [--fallback] [--limit]
 //   --fallback : take the fallback path even if the apps are fine (to show it end to end; the log says so)
 // Env: AGENTVAULT_API_KEY (~/.config/pi/bhav.env), BHAV_BUYER_ENV (Self Agent ID key), BHAV_URL, BHAV_AREA.
 import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
@@ -18,13 +18,13 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createBuyerFetch, readReceipt } from '../src/agent.mjs';
 import { nearbyStores } from '../src/household.mjs';
-import { DAILYFISH, openBrowser, dailyfishLogin, signIn, checkout } from '../src/vault-dailyfish.mjs';
+import { KS, openBrowser, ksLogin, signIn } from '../src/vault-keralaspices.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const args = process.argv.slice(2);
 const flag = (n) => args.includes(n);
 const opt = (n, d) => (args.includes(n) ? args[args.indexOf(n) + 1] : d);
-const item = args.find((a, i) => !a.startsWith('--') && args[i - 1] !== '--qty') || 'chicken curry cut';
+const item = args.find((a) => !a.startsWith('--')) || 'chicken curry cut';
 const base = process.env.BHAV_URL || 'https://devbox.tail84790b.ts.net';
 
 for (const f of [`${homedir()}/.config/pi/bhav.env`]) {
@@ -66,22 +66,18 @@ if (fallback) {
   for (const st of r.stores || []) console.log(`      ${st.openNow ? 'open  ' : 'closed'} ${st.name} (${st.rating ?? '-'}) · ${st.address}`);
   record('agent_vault_buy_payment', results.stores);
 
-  // 4. Order at a Kochi store through Agent Vault.
-  say(4, `Signing in to ${DAILYFISH.site} with the vault login and preparing ${opt('--qty', 1)} × ${DAILYFISH.product.name} (cash on delivery)…`);
-  const login = await dailyfishLogin();
-  if (!login) { console.log('    no dailyfish.in login in Agent Vault yet: run `node scripts/dailyfish.mjs signup`'); }
+  // 4. Sign in to the household's Kerala grocery account through Agent Vault (vault-minted password; nothing ordered).
+  say(4, `Signing in to ${KS.site} with the household's vault login (a password nobody has seen)…`);
+  const login = await ksLogin();
+  if (!login) { console.log('    no keralaspicesonline.com login in Agent Vault yet: run `node scripts/keralaspices.mjs signup`'); }
   else {
-    const { listTokens } = await import('@agentvault/playwright');
     const browser = await openBrowser();
     const page = await browser.newPage();
-    const log = (step, d) => { console.log(`    · ${step}${d && Object.keys(d).length ? ' ' + JSON.stringify(d) : ''}`); record('dailyfish_' + step, d); };
+    const log = (step, d) => { console.log(`    · ${step}${d && Object.keys(d).length ? ' ' + JSON.stringify(d) : ''}`); record('keralaspices_' + step, d); };
     try {
       const si = await signIn(page, login, log);
-      if (si.ok) {
-        const catalog = await listTokens({ url: DAILYFISH.checkout });
-        results.order = await checkout(page, catalog, { qty: Number(opt('--qty', 1)), place: flag('--place'), log });
-        console.log(`    → ${results.order.step}${results.order.message ? ': ' + results.order.message : ''}`);
-      } else results.order = { ok: false, step: si.step };
+      results.signin = { site: KS.site, signedIn: si.ok };
+      console.log(`    → ${si.ok ? 'signed in (the agent held only av_login_… tokens)' : 'not signed in'}`);
     } finally { await browser.close().catch(() => {}); }
   }
 }
