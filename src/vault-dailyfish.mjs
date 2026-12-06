@@ -35,12 +35,20 @@ export async function dailyfishLogin() {
 }
 
 /** File a signup request (once); the owner approves it in Agent Vault. Returns the approved login (tokens only). */
-export async function requestDailyfishLogin(email, { log = () => {}, timeoutMs = 15 * 60_000 } = {}) {
+export async function requestDailyfishLogin(email, { log = () => {}, timeoutMs = 15 * 60_000, stateFile } = {}) {
   const { apiKey } = vaultEnv();
   const existing = await dailyfishLogin();
   if (existing) return existing;
-  const { requestId, status } = await createLogin({ website: DAILYFISH.site, email, apiKey, baseUrl: API_URL });
-  log('signup_requested', { status });
+  // A pending request is a stop, not a retry (Agent Vault): resume the one we filed instead of filing another.
+  const { readFileSync, writeFileSync, existsSync } = await import('node:fs');
+  let requestId = stateFile && existsSync(stateFile) ? JSON.parse(readFileSync(stateFile, 'utf8')).requestId : null;
+  if (requestId) log('signup_resumed');
+  else {
+    const r = await createLogin({ website: DAILYFISH.site, email, apiKey, baseUrl: API_URL });
+    requestId = r.requestId;
+    if (stateFile) writeFileSync(stateFile, JSON.stringify({ requestId, at: new Date().toISOString() }), { mode: 0o600 });
+    log('signup_requested', { status: r.status });
+  }
   const { login } = await awaitSignupApproval({ requestId, apiKey, baseUrl: API_URL, timeoutMs });
   log('signup_approved');
   return login;

@@ -31,7 +31,7 @@ try {
   } else if (stage === 'signup') {
     const email = process.env.BHAV_OWNER_EMAIL;
     if (!email) throw new Error('set BHAV_OWNER_EMAIL (the inbox Dailyfish will write to)');
-    const login = await requestDailyfishLogin(email, { log });
+    const login = await requestDailyfishLogin(email, { log, stateFile: process.env.BHAV_DAILYFISH_STATE || `${process.env.HOME}/.config/pi/bhav-dailyfish-signup.json` });
     const reg = await register(page, login, log);
     if (!reg.ok) throw new Error(reg.step);
     // Dailyfish emails a set-password link. Read it from the owner's inbox (the site's own confirmation email).
