@@ -230,6 +230,19 @@ test('the agent card is public and says how to prove a human and how to pay', as
   assert.equal(card.identity.selfAgentId, 211);
 });
 
+test('the savings numbers are public, and the committed file has the weekly basket', async () => {
+  const { readFileSync } = await import('node:fs');
+  const savings = JSON.parse(readFileSync(new URL('../data/savings.json', import.meta.url), 'utf8'));
+  assert.ok(savings.weeklyBasket.savedVsDearestApp > 0);
+  assert.deepEqual(Object.keys(savings.items).sort(), ['chicken breast', 'chicken curry cut', 'eggs']);
+  const dir = mkdtempSync(join(tmpdir(), 'bhav-sav-')); dirs.push(dir);
+  const app = createApp({ net: 'mainnet', payTo: PAY_TO, verifier: { verify: async () => ({ valid: false }) }, facilitator: fakeFacilitator(), quote: async () => ({}), dataDir: dir, savings });
+  const s = await new Promise((r) => { const x = app.listen(0, '127.0.0.1', () => r(x)); }); servers.push(s);
+  const body = await (await fetch(`http://127.0.0.1:${s.address().port}/v1/savings`)).json();
+  assert.equal(body.available, true);
+  assert.equal(body.weeklyBasket.savedVsDearestApp, savings.weeklyBasket.savedVsDearestApp);
+});
+
 test('the reputation readout is cached and says when it is unavailable', async () => {
   let reads = 0;
   const bhav = await startBhav({ reputation: async () => { reads++; return { agentId: 10088, count: 2, average: 100 }; } });

@@ -45,6 +45,7 @@ export const NETWORKS = {
  * @param {number} [o.watchDays]        how long a watch lives (default 7)
  * @param {()=>Promise<object>} [o.reputation]  reads Bhav's ERC-8004 reputation summary (optional)
  * @param {object} [o.card]             extra agent-card fields: publicUrl, erc8004, selfAgentId, site, repo
+ * @param {object} [o.savings]          output of scripts/savings.mjs (data/savings.json), served at /v1/savings
  * @param {()=>Date} [o.now]          clock (tests move it across midnight)
  */
 export function createApp(o) {
@@ -338,6 +339,9 @@ export function createApp(o) {
       region: 'Kochi, Kerala, India', currency: 'INR (prices) / USD stablecoins (payment)',
     });
   });
+
+  // What Bhav saves a household, computed offline from the price archive by scripts/savings.mjs (re-runnable).
+  app.get('/v1/savings', (_req, res) => res.json(o.savings ? { available: true, ...o.savings } : { available: false }));
 
   let repCache = { at: 0, v: null };
   app.get('/v1/reputation', async (_req, res) => {

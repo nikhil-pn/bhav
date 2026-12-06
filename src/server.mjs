@@ -3,6 +3,7 @@
 //
 // Env: X402_API_KEY, X402_NETWORK=testnet|mainnet, BHAV_PAY_TO, PORT, HOST, BHAV_FREE_PER_DAY,
 //      BHAV_PRICE_ATOMIC, BHAV_DATA_DIR, BHAV_DEMO_GAP_MS, BHAV_DEMO_PER_DAY, BHAV_PRICES_MODULE.
+import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { SelfAgentVerifier } from '@selfxyz/agent-sdk';
@@ -70,6 +71,7 @@ const app = createApp({
   demoGapMs: process.env.BHAV_DEMO_GAP_MS,
   demoPerDay: process.env.BHAV_DEMO_PER_DAY,
   reputation: NET === 'mainnet' ? reputation : undefined,
+  savings: (() => { try { return JSON.parse(readFileSync(join(ROOT, 'data', 'savings.json'), 'utf8')); } catch { return undefined; } })(),
   card: {
     publicUrl: PUBLIC_URL, site: 'https://bhav.exprmnts.fun', repo: 'https://github.com/nikhil-pn/bhav',
     erc8004: { agentId: Number(AGENT_ID), registry: 'eip155:42220:0x8004A169FB4a3325136EB29fA0ceB6D2e539a432' },
