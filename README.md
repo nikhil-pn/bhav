@@ -153,6 +153,7 @@ node scripts/household.mjs "chicken curry cut"
 ### 6. Run it locally
 ```bash
 npm ci && npm test        # 53 tests, no network, no keys, no money
+npm run judge             # 13 read-only PASS/FAIL checks of every claim: gate, Self registry (sameHuman), ERC-8004, settlements
 npm run test:live         # read-only check of the live mainnet API; confirms each settlement on Celo
 npm start                 # the service starts without secrets: gate, free answers, stats and 402 terms work
 ```
