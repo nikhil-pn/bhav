@@ -103,7 +103,9 @@ export async function requestReset(page, login, log = () => {}) {
   await sleep(5000);
   const seen = await page.observe().catch(() => ({}));
   log('reset_requested', { siteError: (seen.errorText || []).join(' ').slice(0, 160) || null });
-  return { ok: !(seen.errorText || []).length };
+  // Agent Vault's observe() files every notice under errorText, including WooCommerce's success line.
+  const text = (seen.errorText || []).join(' ');
+  return { ok: !text || /has been sent|check your email/i.test(text) };
 }
 
 /** Open the emailed set-password link in THIS session and set the vault-minted password (both fields). */
