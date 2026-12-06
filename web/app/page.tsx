@@ -455,10 +455,11 @@ function UseIt() {
           <div>
             <p className="mb-2 font-bold">Or give it to Claude, Cursor or any MCP agent</p>
             <p className="mb-2 text-sm text-muted">
-              Six tools: <code className="font-semibold text-ink">get_price</code>, <code className="font-semibold text-ink">watch_price</code>{" "}
+              Eight tools: <code className="font-semibold text-ink">get_price</code>, <code className="font-semibold text-ink">watch_price</code>{" "}
               (&ldquo;tell me when eggs are ₹8 each&rdquo;, checked every 30 minutes for a week),{" "}
               <code className="font-semibold text-ink">my_watches</code>, <code className="font-semibold text-ink">stop_watch</code>,{" "}
-              <code className="font-semibold text-ink">my_agent</code> and <code className="font-semibold text-ink">rate_bhav</code>.
+              <code className="font-semibold text-ink">my_agent</code>, <code className="font-semibold text-ink">rate_bhav</code>, and{" "}
+              <code className="font-semibold text-ink">watch_on_chain</code> / <code className="font-semibold text-ink">my_onchain_watches</code> (the BhavWatch contract).
             </p>
             <Code code={mcp} label="Copy the MCP command" />
           </div>
