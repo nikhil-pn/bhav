@@ -22,7 +22,7 @@ Judging: integration 30%, innovation and value 30%, named user and real job 25%,
 | Payments through x402 on Celo | done | $0.01 USDC on mainnet, [settlement tx](https://celoscan.io/tx/0x6113bb79235a96b96b362d88002cb4eec62a2d1a59f68db9cb9d2ce7b37b7090); `npm run test:live` confirms it on chain |
 | Demo shows an agent with no human behind it being refused or limited (host's tip) | done | refusal button on https://bhav.exprmnts.fun; `curl -si https://devbox.tail84790b.ts.net/v1/quote?q=eggs` → 403 |
 | Identity changes what the product does (track page) | done | gate `src/app.mjs` `selfGate`; tier `tierOf`: Indian adult → household tier 5 free/day, other verified human → 3, no human → 403; tests in `test/features.test.mjs` |
-| If anything is limited per person, two agents of the same person share one limit (track page) | done | quota keyed on the Self nullifier (`spendFree`); `/v1/me`; `npm run demo:two-agents` on mainnet (Self #212 and #211, same human, one count: README "Try it" 2b) |
+| If anything is limited per person, two agents of the same person share one limit (track page) | done, also on chain | BhavWatch `0x9956…72a6` reverted the same person's 4th watch (`HumanCapReached`, tx `0x1723896c…ad04`) after agents #212 and #211 opened three;  quota keyed on the Self nullifier (`spendFree`); `/v1/me`; `npm run demo:two-agents` on mainnet (Self #212 and #211, same human, one count: README "Try it" 2b) |
 | Submit the agentId and an x402 tx hash | ready | Self Agent ID 211 (household buyer 212); tx `0x6113bb79235a96b96b362d88002cb4eec62a2d1a59f68db9cb9d2ce7b37b7090` |
 | Public X post with demo clip + repo, tagging @selfxyz and @Celo (track page) | in progress | posted with the demo video before submission |
 
