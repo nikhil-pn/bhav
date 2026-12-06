@@ -21,7 +21,7 @@ Only agents with a real, unique human behind them get an answer. And the househo
 
 [![Bhav demo video: bots get refused, humans' agents get the price](docs/images/video-thumb.jpg)](https://youtu.be/TivL0FYLznk)
 
-*Presented by Hina Hanan (product, ideation and design). Everything in it runs on Celo mainnet: [watch on YouTube](https://youtu.be/TivL0FYLznk).*
+*Presented by Hina Hanan (product, ideation and design). Everything in it runs on Celo mainnet: [watch on YouTube](https://youtu.be/TivL0FYLznk) · [the X post](https://x.com/NikhilEth/status/2129668916289118542).*
 
 ![The Bhav site: "Know the bhav."](docs/images/hero.jpg)
 
@@ -274,7 +274,7 @@ Self's six requirements, and where each one is met:
 | A spending limit, and the demo shows the agent hitting it | weekly budget refusal ([screenshot](docs/proof/agent-vault-weekly-budget-refusal.png)) |
 | The agent never sees the card number or password | the keralaspicesonline.com password was minted in the vault and typed by the proxy; only `av_login_…` tokens and a wallet handle reach the agent |
 | ERC-8004 identity | household agent #10164 |
-| A public post with a demo clip and the repo | [docs/DEMO.md](docs/DEMO.md) (posted by the builder) |
+| A public post with a demo clip and the repo | [X post](https://x.com/NikhilEth/status/2129668916289118542) by the builder, tagging @selfxyz and @Celo, with the demo video and repo link |
 
 ## Security
 
