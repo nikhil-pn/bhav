@@ -25,7 +25,7 @@ export async function startFakeRegistry() {
       case 'getAgentId': return [BigInt(key(args[0])?.id ?? 0)];
       case 'hasHumanProof': return [!!byId(args[0])];
       case 'isProofFresh': return [byId(args[0])?.fresh !== false];
-      case 'proofExpiresAt': return [BigInt(Math.floor(Date.now() / 1000) + 365 * 86400)];
+      case 'proofExpiresAt': return [BigInt(byId(args[0])?.expiresAt ?? Math.floor(Date.now() / 1000) + 365 * 86400)];
       case 'getHumanNullifier': return [BigInt(byId(args[0])?.human ?? 0)];
       case 'getAgentCountForHuman': return [BigInt([...agents.values()].filter((a) => BigInt(a.human) === BigInt(args[0])).length)];
       case 'getProofProvider': return [byId(args[0])?.provider ?? SELF_PROVIDER];
