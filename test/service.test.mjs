@@ -125,7 +125,7 @@ test('human-backed agent: 3 free answers, then it pays $0.01 USDC over x402 and 
     const res = await buyer.fetch(quoteUrl(bhav));
     assert.equal(res.status, 200);
     const body = await res.json();
-    assert.deepEqual(body.billing, { kind: 'free', freeLeftToday: left });
+    assert.deepEqual(body.billing, { kind: 'free', tier: 'standard', freeLeftToday: left });
     assert.equal(body.agent.address, agent.address);
     assert.equal(readReceipt(res), undefined);
   }
@@ -225,7 +225,7 @@ test('a failed price lookup returns 502 and does not use up a free answer', asyn
   const buyer = buyerFor(newAgent({ human: 8008 }));
   assert.equal((await buyer.fetch(quoteUrl(bhav))).status, 502);
   fail = false;
-  assert.deepEqual((await (await buyer.fetch(quoteUrl(bhav))).json()).billing, { kind: 'free', freeLeftToday: 0 });
+  assert.deepEqual((await (await buyer.fetch(quoteUrl(bhav))).json()).billing, { kind: 'free', tier: 'standard', freeLeftToday: 0 });
 });
 
 // ── Self disclosures ──────────────────────────────────────────────────────

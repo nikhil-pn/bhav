@@ -8,9 +8,17 @@
 //   2. Free quota per HUMAN (the Self nullifier), not per agent: one person cannot multiply
 //      their free quota by spinning up more agents.
 //   3. Over the quota → x402: $0.01 USDC per answer, settled on Celo by the facilitator.
+//   Identity changes the product: a verified Indian adult (the households Bhav is for) gets the
+//   household tier (more free answers); any other verified human gets the standard tier.
+//
+// POST /v1/watch?q=<item>&below=<₹ per kg / per piece / per pack>   a price watch (costs one answer)
+// GET  /v1/watches · DELETE /v1/watch/<id>                           the caller's human's watches (free)
+// GET  /v1/me                                                        tier and free answers left (free)
+// GET  /.well-known/agent-card.json                                  what Bhav sells and how to pay (public)
 import express from 'express';
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
+import { randomUUID } from 'node:crypto';
 import { getAddress } from 'viem';
 import { paymentMiddleware, x402ResourceServer } from '@x402/express';
 import { ExactEvmScheme } from '@x402/evm/exact/server';
@@ -31,6 +39,12 @@ export const NETWORKS = {
  * @param {string} [o.priceAtomic]    USDC base units per paid answer (default 10000 = $0.01)
  * @param {number} [o.freePerDay]     free answers per human per day (default 3)
  * @param {number} [o.demoGapMs] [o.demoPerDay]  website demo lane limits
+ * @param {number} [o.householdFreePerDay]  free answers for a verified adult from o.householdCountry (default = freePerDay)
+ * @param {string} [o.householdCountry]      ISO-3 country of the household tier (default IND)
+ * @param {number} [o.maxWatches]       active price watches per human (default 5)
+ * @param {number} [o.watchDays]        how long a watch lives (default 7)
+ * @param {()=>Promise<object>} [o.reputation]  reads Bhav's ERC-8004 reputation summary (optional)
+ * @param {object} [o.card]             extra agent-card fields: publicUrl, erc8004, selfAgentId, site, repo
  * @param {()=>Date} [o.now]          clock (tests move it across midnight)
  */
 export function createApp(o) {
@@ -39,6 +53,10 @@ export function createApp(o) {
   const PAY_TO = getAddress(o.payTo);
   const PRICE_ATOMIC = String(o.priceAtomic ?? '10000');
   const FREE_PER_DAY = Number(o.freePerDay ?? 3);
+  const HOUSEHOLD_FREE = Number(o.householdFreePerDay ?? FREE_PER_DAY);
+  const HOUSEHOLD_COUNTRY = o.householdCountry ?? 'IND';
+  const MAX_WATCHES = Number(o.maxWatches ?? 5);
+  const WATCH_MS = Number(o.watchDays ?? 7) * 86400000;
   const DATA = o.dataDir;
   const now = o.now ?? (() => new Date());
   mkdirSync(DATA, { recursive: true });
@@ -86,6 +104,14 @@ export function createApp(o) {
     return { adult: BigInt(cr.olderThan ?? 0) >= 18n, country };
   }
 
+  // What the human's Self proof changes. The quota stays per HUMAN (nullifier) in every tier.
+  function tierOf(agent) {
+    if (agent.adult === true && agent.country === HOUSEHOLD_COUNTRY && HOUSEHOLD_FREE !== FREE_PER_DAY) {
+      return { tier: 'household', freePerDay: HOUSEHOLD_FREE, why: `verified adult with an ID issued in ${HOUSEHOLD_COUNTRY}, the households Bhav serves` };
+    }
+    return { tier: 'standard', freePerDay: FREE_PER_DAY, why: 'verified unique human' };
+  }
+
   // ── Free quota per human per day (persisted, survives restarts) ─────────────
   const QUOTA_FILE = join(DATA, 'quota.json');
   const quota = existsSync(QUOTA_FILE) ? JSON.parse(readFileSync(QUOTA_FILE, 'utf8')) : {};
@@ -101,19 +127,28 @@ export function createApp(o) {
   // ── x402 (only reached when the human's free quota is used up) ──────────────
   const resourceServer = new x402ResourceServer(o.facilitator);
   resourceServer.register('eip155:*', new ExactEvmScheme());
+  // USDC, or USD₮ on mainnet (Celo's faucet hands out USD₮ for exactly this). Both settle by EIP-3009.
+  const accepts = [
+    { scheme: 'exact', network: X402.caip, payTo: PAY_TO,
+      price: { amount: PRICE_ATOMIC, asset: getAddress(X402.usdc), extra: { name: 'USDC', version: '2' } } },
+    ...(X402.usdt ? [{ scheme: 'exact', network: X402.caip, payTo: PAY_TO,
+      price: { amount: PRICE_ATOMIC, asset: getAddress(X402.usdt), extra: { name: 'Tether USD', version: '1' } } }] : []),
+  ];
   const paid = paymentMiddleware({
-    'GET /v1/quote': {
-      // USDC, or USD₮ on mainnet (Celo's faucet hands out USD₮ for exactly this). Both settle by EIP-3009.
-      accepts: [
-        { scheme: 'exact', network: X402.caip, payTo: PAY_TO,
-          price: { amount: PRICE_ATOMIC, asset: getAddress(X402.usdc), extra: { name: 'USDC', version: '2' } } },
-        ...(X402.usdt ? [{ scheme: 'exact', network: X402.caip, payTo: PAY_TO,
-          price: { amount: PRICE_ATOMIC, asset: getAddress(X402.usdt), extra: { name: 'Tether USD', version: '1' } } }] : []),
-      ],
-      description: 'Cheapest live grocery price in Kochi (Zepto, Blinkit, Instamart) with a deal check against price history',
-      mimeType: 'application/json',
-    },
+    'GET /v1/quote': { accepts, mimeType: 'application/json',
+      description: 'Cheapest live grocery price in Kochi (Zepto, Blinkit, Instamart) with a deal check against price history' },
+    'POST /v1/watch': { accepts, mimeType: 'application/json',
+      description: 'Watch a grocery price in Kochi for 7 days; reports when the cheapest offer drops to your target' },
   }, resourceServer);
+  const priceText = `$${Number(PRICE_ATOMIC) / 1e6} USDC`;
+  const billingOf = (req) => (req.bhavFree
+    ? { kind: 'free', tier: tierOf(req.agent).tier, freeLeftToday: Math.max(0, tierOf(req.agent).freePerDay - used(req.agent.human)) }
+    : { kind: 'paid', price: priceText, network: X402.caip });
+  // Free while the human has answers left today, otherwise x402.
+  const freeOrPaid = (req, res, next) => {
+    if (used(req.agent.human) < tierOf(req.agent).freePerDay) { req.bhavFree = true; return next(); }
+    return paid(req, res, next);
+  };
 
   const app = express();
   app.get('/health', (_req, res) => res.json({ ok: true, network: NET, payTo: PAY_TO, freePerDay: FREE_PER_DAY, price: `$${Number(PRICE_ATOMIC) / 1e6} USDC` }));
@@ -138,27 +173,173 @@ export function createApp(o) {
   app.get('/v1/quote', selfGate, (req, res, next) => {
     const q = String(req.query.q || '').trim();
     if (!q) return res.status(400).json({ error: 'missing_q', example: '/v1/quote?q=chicken%20curry%20cut' });
-    if (used(req.agent.human) < FREE_PER_DAY) { req.bhavFree = true; return next(); }
-    return paid(req, res, next);
+    return freeOrPaid(req, res, next);
   }, async (req, res) => {
     const q = String(req.query.q).trim();
     try {
       const answer = await o.quote(q);
       if (req.bhavFree) spendFree(req.agent.human);
-      const base = { q, answer: short(answer.answer), agent: req.agent.address, agentId: req.agent.agentId, human: req.agent.human.slice(0, 12), adult: req.agent.adult, country: req.agent.country };
+      const base = { q, answer: short(answer.answer), agent: req.agent.address, agentId: req.agent.agentId, human: req.agent.human.slice(0, 12), adult: req.agent.adult, country: req.agent.country, tier: tierOf(req.agent).tier };
       if (req.bhavFree) log({ kind: 'free', ...base });
       // x402 settles after the handler; read the receipt once the response is out.
       else res.on('finish', () => log({ kind: 'paid', ...base, usdc: Number(PRICE_ATOMIC) / 1e6, settlement: settlementOf(res) }));
       res.json({
         ...answer,
-        billing: req.bhavFree
-          ? { kind: 'free', freeLeftToday: FREE_PER_DAY - used(req.agent.human) }
-          : { kind: 'paid', price: `$${Number(PRICE_ATOMIC) / 1e6} USDC`, network: X402.caip },
+        billing: billingOf(req),
         agent: { address: req.agent.address, selfAgentId: req.agent.agentId, human: { adult: req.agent.adult, country: req.agent.country } },
       });
     } catch (e) {
       res.status(502).json({ error: 'price_lookup_failed', message: String(e.message || e) });
     }
+  });
+
+  // ── Who am I to Bhav: tier and free answers left, shared by every agent of the same human ──
+  app.get('/v1/me', selfGate, (req, res) => {
+    const t = tierOf(req.agent);
+    const watches = Object.values(watchStore).filter((w) => w.human === req.agent.human && w.status === 'watching').length;
+    res.json({
+      agent: req.agent.address, selfAgentId: req.agent.agentId,
+      human: { id: req.agent.human.slice(0, 12), adult: req.agent.adult, country: req.agent.country, agentsRegistered: Number(req.agent.agentsOfHuman) },
+      tier: t.tier, why: t.why, freePerDay: t.freePerDay,
+      freeUsedToday: used(req.agent.human), freeLeftToday: Math.max(0, t.freePerDay - used(req.agent.human)),
+      note: 'The free answers belong to the human, not the agent: every agent of this person shares them.',
+      afterThat: `${priceText} per answer over x402 on Celo (${X402.caip})`,
+      watches: { active: watches, max: MAX_WATCHES },
+    });
+  });
+
+  // ── Price watches: "tell me when eggs drop to ₹8 each" ──────────────────────
+  // A watch costs one answer (free quota or x402) and is then checked by Bhav for WATCH_MS.
+  // Agents poll GET /v1/watches; Bhav never calls out to a URL a caller gave it.
+  const WATCH_FILE = join(DATA, 'watches.json');
+  const watchStore = existsSync(WATCH_FILE) ? JSON.parse(readFileSync(WATCH_FILE, 'utf8')) : {};
+  const saveWatches = () => writeFileSync(WATCH_FILE, JSON.stringify(watchStore));
+  const UNIT = { perUnit: 'per piece', perKg: 'per kg (or litre)', price: 'per pack' };
+  const offerOf = (best, by) => best && {
+    price: best[by] ?? best.price, store: best.platform, product: best.name, packPrice: best.price, url: best.url,
+  };
+  const publicWatch = (w) => ({
+    id: w.id, item: w.q, target: w.below, unit: UNIT[w.by] || w.by, status: w.status,
+    createdAt: w.createdAt, expiresAt: w.expiresAt, lastChecked: w.lastCheckedAt, lastPrice: w.lastPrice, hit: w.hit,
+  });
+
+  app.post('/v1/watch', selfGate, (req, res, next) => {
+    const q = String(req.query.q || '').trim();
+    const below = Number(req.query.below);
+    if (q.length < 2 || q.length > 60) return res.status(400).json({ error: 'missing_q', example: '/v1/watch?q=eggs%2030&below=8' });
+    if (!(below > 0 && below < 100000)) return res.status(400).json({ error: 'bad_below', message: 'below = your target in rupees, per kg/litre, per piece or per pack (Bhav picks the basis like in /v1/quote)' });
+    const active = Object.values(watchStore).filter((w) => w.human === req.agent.human && w.status === 'watching').length;
+    if (active >= MAX_WATCHES) return res.status(429).json({ error: 'too_many_watches', max: MAX_WATCHES, message: 'Stop one with DELETE /v1/watch/<id> first.' });
+    req.bhavWatch = { q, below };
+    return freeOrPaid(req, res, next);
+  }, async (req, res) => {
+    const { q, below } = req.bhavWatch;
+    try {
+      const a = await o.quote(q);
+      if (req.bhavFree) spendFree(req.agent.human);
+      const by = a.by || 'price';
+      const offer = offerOf(a.best, by);
+      const t = now();
+      const w = {
+        id: randomUUID().slice(0, 8), human: req.agent.human, agent: req.agent.address, agentId: req.agent.agentId,
+        q, below, by, status: 'watching', createdAt: t.toISOString(), expiresAt: new Date(t.getTime() + WATCH_MS).toISOString(),
+        lastCheckedAt: t.toISOString(), lastPrice: offer?.price ?? null, hit: null,
+      };
+      if (offer && offer.price <= below) Object.assign(w, { status: 'hit', hit: { at: w.createdAt, ...offer, answer: short(a.answer) } });
+      watchStore[w.id] = w; saveWatches();
+      const base = { q, below, watch: w.id, agent: req.agent.address, agentId: req.agent.agentId, human: req.agent.human.slice(0, 12), adult: req.agent.adult, country: req.agent.country, tier: tierOf(req.agent).tier };
+      if (req.bhavFree) log({ kind: 'watch', billing: 'free', ...base });
+      else res.on('finish', () => log({ kind: 'watch', billing: 'paid', ...base, usdc: Number(PRICE_ATOMIC) / 1e6, settlement: settlementOf(res) }));
+      res.status(201).json({ watch: publicWatch(w), now: a.answer, billing: billingOf(req),
+        next: w.status === 'hit' ? 'Already at or below your target.' : `Bhav checks it about every 30 minutes until ${w.expiresAt}. Poll GET /v1/watches.` });
+    } catch (e) {
+      res.status(502).json({ error: 'price_lookup_failed', message: String(e.message || e) });
+    }
+  });
+
+  app.get('/v1/watches', selfGate, (req, res) => {
+    const mine = Object.values(watchStore).filter((w) => w.human === req.agent.human)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt)).slice(0, 20).map(publicWatch);
+    res.json({ watches: mine, note: 'Watches belong to the human: every agent of this person sees the same list.' });
+  });
+
+  app.delete('/v1/watch/:id', selfGate, (req, res) => {
+    const w = watchStore[req.params.id];
+    if (!w || w.human !== req.agent.human) return res.status(404).json({ error: 'no_such_watch' });
+    if (w.status === 'watching') { w.status = 'stopped'; saveWatches(); }
+    res.json({ watch: publicWatch(w) });
+  });
+
+  /** Check every live watch once (src/server.mjs calls this on a timer). One lookup per distinct item. */
+  async function checkWatches() {
+    const t = now();
+    const live = Object.values(watchStore).filter((w) => w.status === 'watching');
+    for (const w of live) if (new Date(w.expiresAt) <= t) w.status = 'expired';
+    const byItem = new Map();
+    for (const w of live.filter((x) => x.status === 'watching')) byItem.set(w.q.toLowerCase(), [...(byItem.get(w.q.toLowerCase()) || []), w]);
+    const result = { checked: 0, hits: 0, failed: 0 };
+    for (const [, ws] of byItem) {
+      let a;
+      try { a = await o.quote(ws[0].q); } catch { result.failed++; continue; }
+      for (const w of ws) {
+        const offer = offerOf(a.best, w.by);
+        result.checked++;
+        w.lastCheckedAt = now().toISOString();
+        w.lastPrice = offer?.price ?? w.lastPrice;
+        if (offer && offer.price <= w.below) {
+          Object.assign(w, { status: 'hit', hit: { at: w.lastCheckedAt, ...offer, answer: short(a.answer) } });
+          result.hits++;
+          log({ kind: 'watch_hit', watch: w.id, q: w.q, below: w.below, price: offer.price, store: offer.store, agentId: w.agentId });
+        }
+      }
+    }
+    saveWatches();
+    return result;
+  }
+
+  // ── Discovery: what Bhav sells, how to prove a human, how to pay ────────────
+  const card = o.card || {};
+  app.get('/.well-known/agent-card.json', (_req, res) => {
+    const url = card.publicUrl || '';
+    res.json({
+      name: 'Bhav',
+      description: 'Live grocery prices in Kochi, India (Zepto, Blinkit, Instamart), per kg or per piece, with a deal check against price history. '
+        + 'Sold to AI agents that have a real, unique human behind them (Self Agent ID), paid per answer over x402 on Celo.',
+      url, version: '1.1.0',
+      provider: { organization: 'Bhav', url: card.site || 'https://bhav.exprmnts.fun' },
+      documentationUrl: card.repo || 'https://github.com/nikhil-pn/bhav',
+      identity: {
+        erc8004: card.erc8004 || null, selfAgentId: card.selfAgentId || null,
+        requires: 'Self Agent ID on Celo mainnet: sign each request with @selfxyz/agent-sdk (x-self-agent-* headers). Agents with no human behind them get 403.',
+      },
+      payments: {
+        protocol: 'x402', scheme: 'exact', network: X402.caip, payTo: PAY_TO, price: priceText,
+        assets: accepts.map((a) => ({ asset: a.price.asset, name: a.price.extra.name })),
+        free: [
+          { tier: 'household', freePerDay: HOUSEHOLD_FREE, who: `verified adult, ID issued in ${HOUSEHOLD_COUNTRY}` },
+          { tier: 'standard', freePerDay: FREE_PER_DAY, who: 'any other verified unique human' },
+        ],
+        rule: 'Free answers are counted per human (Self nullifier), shared by all of that person\'s agents.',
+      },
+      skills: [
+        { id: 'get_price', http: 'GET /v1/quote?q=<item>', description: 'Cheapest offer now across the three stores, per kg or per piece, with deal verdict.' },
+        { id: 'watch_price', http: 'POST /v1/watch?q=<item>&below=<rupees>', description: 'Watch an item for 7 days; reports when it reaches the target.' },
+        { id: 'my_watches', http: 'GET /v1/watches', description: 'Your human\'s watches and hits (free).' },
+        { id: 'me', http: 'GET /v1/me', description: 'Your tier and free answers left today (free).' },
+      ],
+      mcp: { stdio: 'node src/mcp.mjs', tools: ['get_price', 'watch_price', 'my_watches', 'stop_watch', 'my_agent', 'rate_bhav'] },
+      reputation: { erc8004Registry: '0x8004BAa17C55a88189AE136b182e5fdA19dE9b63', summary: `${url}/v1/reputation` },
+      region: 'Kochi, Kerala, India', currency: 'INR (prices) / USD stablecoins (payment)',
+    });
+  });
+
+  let repCache = { at: 0, v: null };
+  app.get('/v1/reputation', async (_req, res) => {
+    if (!o.reputation) return res.json({ available: false });
+    if (Date.now() - repCache.at > 10 * 60 * 1000 || !repCache.v) {
+      try { repCache = { at: Date.now(), v: await o.reputation() }; } catch (e) { return res.status(503).json({ error: 'reputation_unreachable', message: String(e.message || e) }); }
+    }
+    res.json({ available: true, ...repCache.v });
   });
 
   // ── Website demo: lets a person try the product without an agent. Free, slow lane,
@@ -189,13 +370,17 @@ export function createApp(o) {
     const file = join(DATA, 'events.jsonl');
     const ev = existsSync(file) ? readFileSync(file, 'utf8').split('\n').filter(Boolean).map((l) => { try { return JSON.parse(l); } catch { return null; } }).filter((e) => e && e.net === NET) : [];
     const count = (k) => ev.filter((e) => e.kind === k).length;
-    const paidEv = ev.filter((e) => e.kind === 'paid');
-    const served = ev.filter((e) => e.kind === 'free' || e.kind === 'paid');
+    const paidEv = ev.filter((e) => e.kind === 'paid' || (e.kind === 'watch' && e.billing === 'paid'));
+    const served = ev.filter((e) => e.kind === 'free' || e.kind === 'paid' || e.kind === 'watch');
+    const ws = Object.values(watchStore);
     res.json({
       network: X402.caip, explorer: X402.explorer, payTo: PAY_TO, price: `$${Number(PRICE_ATOMIC) / 1e6} USDC`, freePerHumanPerDay: FREE_PER_DAY,
       since: ev[0]?.ts,
       totals: {
-        agentAnswers: served.length, free: count('free'), paid: paidEv.length, refused: ev.filter((e) => e.kind === 'refused' && (e.via ?? 'api') === 'api').length,
+        agentAnswers: served.length, free: count('free') + ev.filter((e) => e.kind === 'watch' && e.billing === 'free').length, paid: paidEv.length,
+        watches: { created: count('watch'), active: ws.filter((w) => w.status === 'watching').length, hits: count('watch_hit') },
+        householdTierHumans: new Set(served.filter((e) => e.tier === 'household').map((e) => e.human)).size,
+        refused: ev.filter((e) => e.kind === 'refused' && (e.via ?? 'api') === 'api').length,
         refusedFromWebsiteButton: ev.filter((e) => e.kind === 'refused' && e.via === 'browser').length, demo: count('demo'),
         humans: new Set(served.map((e) => e.human)).size, agents: new Set(served.map((e) => e.agent)).size,
         humansByCountry: Object.fromEntries([...served.reduce((m, e) => (e.country ? m.set(e.country, (m.get(e.country) ?? new Set()).add(e.human)) : m), new Map())].map(([c, h]) => [c, h.size])),
@@ -210,5 +395,6 @@ export function createApp(o) {
     });
   });
 
+  app.locals.checkWatches = checkWatches;
   return app;
 }

@@ -1,0 +1,221 @@
+// Tests for what identity changes in Bhav (tiers, the shared per-human view) and for price watches,
+// the agent card and the reputation readout. Same rig as service.test.mjs: the real app, buyer agent,
+// Self verifier and x402 libraries against a local registry + facilitator. No network, keys or money.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { generatePrivateKey, privateKeyToAccount } from 'viem/accounts';
+import { SelfAgentVerifier } from '@selfxyz/agent-sdk';
+import { createApp } from '../src/app.mjs';
+import { createBuyerFetch } from '../src/agent.mjs';
+import { startFakeRegistry, fakeFacilitator } from './fakes.mjs';
+
+const PAY_TO = '0x33A80697Ac038279ca8d70F4c2Cef82672683b9F';
+let registry;
+const dirs = [];
+const servers = [];
+before(async () => { registry = await startFakeRegistry(); });
+after(() => { registry.close(); for (const s of servers) s.close(); for (const d of dirs) rmSync(d, { recursive: true, force: true }); });
+
+/** A price stub whose cheapest egg price the test can move. */
+function priceStub(start = 9) {
+  const s = { perEgg: start, calls: 0 };
+  s.quote = async (q) => {
+    s.calls++;
+    if (s.fail) throw new Error('stores down');
+    const best = { platform: 'blinkit', name: 'Eggs 30', price: +(s.perEgg * 30).toFixed(2), perUnit: s.perEgg, url: 'https://blinkit.com/x' };
+    return { query: q, by: 'perUnit', answer: `Cheapest ${q}: ₹${s.perEgg}/egg on Blinkit`, best, offers: [best] };
+  };
+  return s;
+}
+
+async function startBhav(opts = {}) {
+  const dataDir = opts.dataDir ?? mkdtempSync(join(tmpdir(), 'bhav-feat-'));
+  dirs.push(dataDir);
+  const facilitator = fakeFacilitator();
+  const verifier = SelfAgentVerifier.create().network('mainnet').rpc(registry.url).sybilLimit(10).includeCredentials().build();
+  const prices = opts.prices ?? priceStub();
+  const app = createApp({
+    net: 'mainnet', payTo: PAY_TO, verifier, facilitator, dataDir, quote: prices.quote,
+    freePerDay: opts.freePerDay ?? 3, householdFreePerDay: opts.householdFreePerDay, maxWatches: opts.maxWatches,
+    watchDays: opts.watchDays, now: opts.now, reputation: opts.reputation,
+    card: { publicUrl: 'https://bhav.example', erc8004: { agentId: 10088 }, selfAgentId: 211 },
+  });
+  const server = await new Promise((r) => { const s = app.listen(0, '127.0.0.1', () => r(s)); });
+  servers.push(server);
+  return { base: `http://127.0.0.1:${server.address().port}`, app, facilitator, prices, dataDir };
+}
+
+let nextId = 900;
+function newAgent({ human, ...flags } = {}) {
+  const key = generatePrivateKey();
+  const address = privateKeyToAccount(key).address;
+  if (human !== undefined) registry.agents.set(address.toLowerCase(), { id: nextId++, human, ...flags });
+  return { key, address };
+}
+const buyerFor = (agent) => createBuyerFetch({ privateKey: agent.key, net: 'mainnet', rpcUrl: registry.url });
+const INDIAN_ADULT = { olderThan: 18, nationality: 'IND' };
+const get = async (buyer, url, init) => { const r = await buyer.fetch(url, init); return { status: r.status, body: await r.json() }; };
+const watch = (bhav, q, below) => `${bhav.base}/v1/watch?q=${encodeURIComponent(q)}&below=${below}`;
+
+// ── Identity changes the product ────────────────────────────────────────────
+
+test('a verified Indian adult gets the household tier; any other verified human gets the standard tier', async () => {
+  const bhav = await startBhav({ freePerDay: 3, householdFreePerDay: 5 });
+  const household = buyerFor(newAgent({ human: 9001, cred: INDIAN_ADULT }));
+  const visitor = buyerFor(newAgent({ human: 9002, cred: { olderThan: 18, nationality: 'DEU' } }));
+  const minor = buyerFor(newAgent({ human: 9003, cred: { olderThan: 0, nationality: 'IND' } }));
+  const me = async (b) => (await get(b, `${bhav.base}/v1/me`)).body;
+  assert.deepEqual([(await me(household)).tier, (await me(household)).freePerDay], ['household', 5]);
+  assert.deepEqual([(await me(visitor)).tier, (await me(visitor)).freePerDay], ['standard', 3]);
+  assert.equal((await me(minor)).tier, 'standard', 'an Indian ID alone is not enough: the household tier is for adults');
+  for (let i = 0; i < 5; i++) assert.equal((await get(household, `${bhav.base}/v1/quote?q=eggs`)).body.billing.kind, 'free');
+  for (let i = 0; i < 3; i++) assert.equal((await get(visitor, `${bhav.base}/v1/quote?q=eggs`)).body.billing.kind, 'free');
+  assert.equal((await get(visitor, `${bhav.base}/v1/quote?q=eggs`)).body.billing.kind, 'paid');
+  const s = await (await fetch(`${bhav.base}/v1/stats`)).json();
+  assert.equal(s.totals.householdTierHumans, 1);
+});
+
+test('/v1/me is free, and two agents of one human see the same shared allowance', async () => {
+  const bhav = await startBhav({ freePerDay: 3 });
+  const a = buyerFor(newAgent({ human: 9010 }));
+  const b = buyerFor(newAgent({ human: 9010 }));
+  assert.equal((await get(a, `${bhav.base}/v1/me`)).body.freeLeftToday, 3);
+  assert.equal((await get(a, `${bhav.base}/v1/me`)).body.freeLeftToday, 3, 'reading /v1/me spends nothing');
+  await get(a, `${bhav.base}/v1/quote?q=milk`);
+  await get(a, `${bhav.base}/v1/quote?q=milk`);
+  const seenByB = (await get(b, `${bhav.base}/v1/me`)).body;
+  assert.equal(seenByB.freeLeftToday, 1, 'agent B sees what agent A used');
+  assert.equal(seenByB.human.agentsRegistered, 2);
+  assert.equal((await get(b, `${bhav.base}/v1/quote?q=milk`)).body.billing.freeLeftToday, 0);
+  assert.equal((await get(a, `${bhav.base}/v1/quote?q=milk`)).body.billing.kind, 'paid');
+});
+
+test('/v1/me refuses an agent with no human behind it', async () => {
+  const bhav = await startBhav();
+  assert.equal((await fetch(`${bhav.base}/v1/me`)).status, 403);
+  assert.equal((await buyerFor(newAgent()).fetch(`${bhav.base}/v1/me`)).status, 403);
+});
+
+// ── Price watches ───────────────────────────────────────────────────────────
+
+test('a watch costs one answer, is shared by the human\'s agents, and fires when the price drops', async () => {
+  const bhav = await startBhav({ freePerDay: 3 });
+  const a = buyerFor(newAgent({ human: 9020 }));
+  const b = buyerFor(newAgent({ human: 9020 }));
+  const made = await get(a, watch(bhav, 'eggs 30', 8), { method: 'POST' });
+  assert.equal(made.status, 201);
+  assert.equal(made.body.watch.status, 'watching');
+  assert.equal(made.body.watch.unit, 'per piece');
+  assert.equal(made.body.watch.lastPrice, 9);
+  assert.equal(made.body.billing.freeLeftToday, 2, 'the watch used one free answer');
+  const listB = (await get(b, `${bhav.base}/v1/watches`)).body.watches;
+  assert.equal(listB.length, 1, 'the second agent of the same human sees the watch');
+  // Nothing changes while the price stays up…
+  assert.deepEqual(await bhav.app.locals.checkWatches(), { checked: 1, hits: 0, failed: 0 });
+  // …then eggs drop to ₹7.90 and the next check reports it.
+  bhav.prices.perEgg = 7.9;
+  assert.deepEqual(await bhav.app.locals.checkWatches(), { checked: 1, hits: 1, failed: 0 });
+  const [w] = (await get(b, `${bhav.base}/v1/watches`)).body.watches;
+  assert.equal(w.status, 'hit');
+  assert.equal(w.hit.price, 7.9);
+  assert.equal(w.hit.store, 'blinkit');
+  const s = await (await fetch(`${bhav.base}/v1/stats`)).json();
+  assert.deepEqual(s.totals.watches, { created: 1, active: 0, hits: 1 });
+});
+
+test('a watch already at its target is reported at once', async () => {
+  const bhav = await startBhav();
+  const made = await get(buyerFor(newAgent({ human: 9030 })), watch(bhav, 'eggs 30', 10), { method: 'POST' });
+  assert.equal(made.body.watch.status, 'hit');
+});
+
+test('watches are private to their human: another person cannot list or stop them', async () => {
+  const bhav = await startBhav();
+  const owner = buyerFor(newAgent({ human: 9040 }));
+  const stranger = buyerFor(newAgent({ human: 9041 }));
+  const { body } = await get(owner, watch(bhav, 'eggs 30', 5), { method: 'POST' });
+  assert.equal((await get(stranger, `${bhav.base}/v1/watches`)).body.watches.length, 0);
+  assert.equal((await get(stranger, `${bhav.base}/v1/watch/${body.watch.id}`, { method: 'DELETE' })).status, 404);
+  assert.equal((await get(owner, `${bhav.base}/v1/watch/${body.watch.id}`, { method: 'DELETE' })).body.watch.status, 'stopped');
+  assert.deepEqual(await bhav.app.locals.checkWatches(), { checked: 0, hits: 0, failed: 0 }, 'a stopped watch is not checked');
+});
+
+test('a human has at most N live watches, and a refused watch costs nothing', async () => {
+  const bhav = await startBhav({ maxWatches: 2, freePerDay: 5 });
+  const a = buyerFor(newAgent({ human: 9050 }));
+  assert.equal((await get(a, watch(bhav, 'eggs 30', 5), { method: 'POST' })).status, 201);
+  assert.equal((await get(a, watch(bhav, 'milk', 5), { method: 'POST' })).status, 201);
+  const third = await get(a, watch(bhav, 'onion', 5), { method: 'POST' });
+  assert.equal(third.status, 429);
+  assert.equal((await get(a, `${bhav.base}/v1/me`)).body.freeLeftToday, 3, 'only the two accepted watches were counted');
+});
+
+test('watches are validated and gated', async () => {
+  const bhav = await startBhav();
+  const a = buyerFor(newAgent({ human: 9060 }));
+  assert.equal((await get(a, `${bhav.base}/v1/watch?q=eggs`, { method: 'POST' })).status, 400, 'no target');
+  assert.equal((await get(a, `${bhav.base}/v1/watch?q=eggs&below=-1`, { method: 'POST' })).status, 400);
+  assert.equal((await get(a, `${bhav.base}/v1/watch?below=5`, { method: 'POST' })).status, 400, 'no item');
+  assert.equal((await fetch(watch(bhav, 'eggs', 5), { method: 'POST' })).status, 403, 'no Self Agent ID');
+  assert.equal(bhav.prices.calls, 0);
+});
+
+test('over the free quota a watch is paid over x402, and a failed lookup charges nothing', async () => {
+  const bhav = await startBhav({ freePerDay: 0 });
+  const a = buyerFor(newAgent({ human: 9070 }));
+  const made = await get(a, watch(bhav, 'eggs 30', 8), { method: 'POST' });
+  assert.equal(made.status, 201);
+  assert.equal(made.body.billing.kind, 'paid');
+  assert.equal(bhav.facilitator.settled.length, 1);
+  bhav.prices.fail = true;
+  const failed = await get(a, watch(bhav, 'milk', 8), { method: 'POST' });
+  assert.equal(failed.status, 502);
+  assert.equal(bhav.facilitator.settled.length, 1, 'x402 settles only after a successful answer');
+});
+
+test('a watch expires after its lifetime and is no longer checked', async () => {
+  let t = new Date('2026-12-06T10:00:00Z');
+  const bhav = await startBhav({ watchDays: 7, now: () => t });
+  const a = buyerFor(newAgent({ human: 9080 }));
+  await get(a, watch(bhav, 'eggs 30', 5), { method: 'POST' });
+  t = new Date('2026-12-14T10:00:00Z');
+  bhav.prices.perEgg = 4;
+  assert.deepEqual(await bhav.app.locals.checkWatches(), { checked: 0, hits: 0, failed: 0 });
+  assert.equal((await get(a, `${bhav.base}/v1/watches`)).body.watches[0].status, 'expired');
+});
+
+test('a store failure during a check leaves the watch running', async () => {
+  const bhav = await startBhav();
+  const a = buyerFor(newAgent({ human: 9090 }));
+  await get(a, watch(bhav, 'eggs 30', 5), { method: 'POST' });
+  bhav.prices.fail = true;
+  assert.deepEqual(await bhav.app.locals.checkWatches(), { checked: 0, hits: 0, failed: 1 });
+  assert.equal((await get(a, `${bhav.base}/v1/watches`)).body.watches[0].status, 'watching');
+});
+
+// ── Discovery and reputation ────────────────────────────────────────────────
+
+test('the agent card is public and says how to prove a human and how to pay', async () => {
+  const bhav = await startBhav({ householdFreePerDay: 5 });
+  const card = await (await fetch(`${bhav.base}/.well-known/agent-card.json`)).json();
+  assert.equal(card.name, 'Bhav');
+  assert.equal(card.payments.protocol, 'x402');
+  assert.equal(card.payments.payTo, PAY_TO);
+  assert.equal(card.payments.network, 'eip155:42220');
+  assert.deepEqual(card.payments.free.map((f) => [f.tier, f.freePerDay]), [['household', 5], ['standard', 3]]);
+  assert.deepEqual(card.skills.map((s) => s.id), ['get_price', 'watch_price', 'my_watches', 'me']);
+  assert.equal(card.identity.selfAgentId, 211);
+});
+
+test('the reputation readout is cached and says when it is unavailable', async () => {
+  let reads = 0;
+  const bhav = await startBhav({ reputation: async () => { reads++; return { agentId: 10088, count: 2, average: 100 }; } });
+  assert.deepEqual(await (await fetch(`${bhav.base}/v1/reputation`)).json(), { available: true, agentId: 10088, count: 2, average: 100 });
+  await fetch(`${bhav.base}/v1/reputation`);
+  assert.equal(reads, 1);
+  const none = await startBhav();
+  assert.deepEqual(await (await fetch(`${none.base}/v1/reputation`)).json(), { available: false });
+});
