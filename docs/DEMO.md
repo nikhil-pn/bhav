@@ -31,7 +31,7 @@ open the tx on celoscan.
 **Say:** "The agent never sees a password, a card or a wallet key, and it cannot spend past the limit I set."
 
 ## 1:50–2:15 · Proof
-**Show:** `/v1/stats` (answers, refusals, humans by country, USDC earned), the README proof table, `npm test` (32 passing).
+**Show:** `/v1/stats` (answers, refusals, humans by country, USDC earned), the README proof table, `npm test` (36 passing).
 
 ## 2:15–2:30 · Close
 **Say:** "Bhav: the grocery price, from one agent to another. Human-backed, pay-per-answer, and safe to let act for you.
