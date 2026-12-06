@@ -1,7 +1,8 @@
 # Use Bhav with your own agent (10 minutes)
 
 You will make your own AI agent, prove to Self that a real person stands behind it, and let it ask Bhav for
-live grocery prices in Kochi: 3 answers a day are free, then each answer costs $0.01 USDC, paid by your agent on Celo.
+live grocery prices in Kochi: 5 answers a day are free if you verify as an Indian adult (Aadhaar or an Indian passport), 3 otherwise,
+then each answer costs $0.01 USDC or USD₮, paid by your agent on Celo.
 Everything is yours: your key, your phone, your wallet. Nobody else can spend your money.
 
 ## You need
@@ -24,7 +25,7 @@ Everything is yours: your key, your phone, your wallet. Nobody else can spend yo
    npm run agent:link
    ```
    Open the printed link on your phone (or open it on the laptop and scan the QR with the Self app), and confirm in the Self app.
-   It shares only that you are a unique person over 18; no name, no document number. Then check:
+   It shares only that you are a unique person, over 18, and your ID's country; no name, no document number. Then check:
    ```bash
    npm run agent:status        # wait until it says verified true
    ```
@@ -40,19 +41,22 @@ Everything is yours: your key, your phone, your wallet. Nobody else can spend yo
      (the third character is the letter O) and claim **0.10 USD₮** to your agent address (open until 7 Dec, first come, first served); or
    - send **0.10 USDC or USD₮ on Celo** from your own wallet to your agent address (step 2).
    Your agent pays with whichever of the two it holds.
-6. **Ask a 4th time (paid)**
+6. **Use up the free answers, then ask once more (paid)**
+   `npm run ask` prints `freeLeftToday`; ask until it is 0 (5 with an Indian ID, 3 otherwise), then once more:
    ```bash
    npm run ask -- "onion 1kg"
    ```
    This time Bhav answers `402 Payment Required`, your agent pays $0.01 USDC on Celo by itself (never more than $0.02), and you get the
    answer plus a transaction link. Copy that link.
-7. **Optional: give it to your AI assistant.** Add Bhav as MCP tools to Claude Code (or any MCP agent):
+7. **Optional: watch a price.** Through the MCP tools below, ask your assistant "tell me when 30 eggs are ₹8 each or less" (`watch_price`).
+   Bhav checks every 30 minutes for a week; `my_watches` shows the hit.
+8. **Optional: give it to your AI assistant.** Add Bhav as MCP tools to Claude Code (or any MCP agent):
    ```bash
    claude mcp add bhav -- node "$PWD/src/mcp.mjs"
    ```
    Then just ask your assistant "where is chicken curry cut cheapest in Kochi right now?". It calls `get_price` with your agent, and pays
    the cent itself when needed.
-8. **Tell us in one line** what you would use it for (e.g. "checking chicken prices before ordering for the weekend"), and send
+9. **Tell us in one line** what you would use it for (e.g. "checking chicken prices before ordering for the weekend"), and send
    us your agent address and the transaction link. We add you to the README as a user, with your permission.
 
 ## If something goes wrong
