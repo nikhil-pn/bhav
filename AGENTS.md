@@ -7,7 +7,7 @@ Bhav's API: `https://devbox.tail84790b.ts.net` (Celo **mainnet**). Website: http
 
 ```bash
 git clone https://github.com/nikhil-pn/bhav && cd bhav && npm ci && npm run judge
-# 13 PASS/FAIL lines: the gate (403), watches gated, agent card, Self #211 verified + fresh, sameHuman(#211,#212) = true,
+# 17 PASS/FAIL lines (incl. BhavWatch: config, a bot's NotHumanBacked, the on-chain HumanCapReached revert, a real fill): the gate (403), watches gated, agent card, Self #211 verified + fresh, sameHuman(#211,#212) = true,
 # sameHuman(#211,#248) = false, ERC-8004 owners, reputation, public stats, each x402 settlement on Celo, savings
 ```
 
@@ -24,7 +24,7 @@ cd contracts && forge test     # 33 tests; 13 on a fork of live Celo with agents
 
 ```bash
 curl -s https://devbox.tail84790b.ts.net/health
-# → {"ok":true,"network":"mainnet","payTo":"0x33A8…3b9F","freePerDay":3,"price":"$0.01 USDC"}
+# → {"ok":true,"network":"mainnet","payTo":"0x33A8…3b9F","freePerDay":{"household":5,"standard":3},"price":"$0.01 USDC or USD₮","pays":["USDC","Tether USD"]}
 
 curl -s "https://devbox.tail84790b.ts.net/v1/demo?q=eggs%2030"
 # → {"demo":true,"answer":"Cheapest eggs 30: ₹…/egg on …", "offers":[…]}   (live Zepto/Blinkit/Instamart, 5–15 s)
