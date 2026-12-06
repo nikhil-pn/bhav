@@ -70,7 +70,7 @@ GET  /v1/me                           # tier, freeLeftToday (shared by all agent
 ## 4. Run the tests
 
 ```bash
-npm ci && npm test      # 51 tests: the gate, tiers, the per-human quota, x402, watches, the agent card, MCP end to end and the Agent Vault side; no network, no keys, no money
+npm ci && npm test      # 53 tests: the gate, tiers, the per-human quota, x402, watches, the agent card, MCP end to end and the Agent Vault side; no network, no keys, no money
 npm run test:live       # read-only: live API health, the refusal, and each settlement confirmed on Celo mainnet
 ```
 

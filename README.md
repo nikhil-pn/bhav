@@ -36,7 +36,7 @@ Only agents with a real, unique human behind them get an answer. And the househo
 - **Buy only below your price.** "Tell me when eggs are ₹8 each or less": an agent sets a price watch for one answer, Bhav checks the three stores every 30 minutes for a week, and every agent of that person sees the hit.
 - **The household agent's hands: [Agent Vault](https://agentvault.io).** It signs in to a store without ever seeing the password, pays for services from a capped wallet, and is refused when it hits the weekly budget its owner set.
 - **Any AI assistant can use it.** An MCP server gives Claude, Cursor or any MCP agent six tools (price, watch, watches, stop, my allowance, rate Bhav on ERC-8004), and a public [agent card](https://devbox.tail84790b.ts.net/.well-known/agent-card.json) tells other agents what Bhav sells and how to pay.
-- **Built and checked in public.** 51 tests run the real Self verifier, x402 libraries and MCP client; a live check confirms every settlement on Celo; every claim below has a link.
+- **Built and checked in public.** 53 tests run the real Self verifier, x402 libraries and MCP client; a live check confirms every settlement on Celo; every claim below has a link.
 
 Built during Celo's *Agents Open for Business* hackathon (from 21 Nov 2026). See [Hackathon notes](#hackathon-notes).
 
@@ -53,7 +53,7 @@ Built during Celo's *Agents Open for Business* hackathon (from 21 Nov 2026). See
 | The third lookup refused by Agent Vault, over the weekly budget | [screenshot](docs/proof/agent-vault-weekly-budget-refusal.png) |
 | Agent Vault sign-in to a store (instacart.com) | [log](docs/proof/instacart-signin-2026-11-28.log) · [owner's live view](docs/proof/instacart-signed-in-via-agent-vault-live-page.png) |
 
-As of 6 December 2026, `/v1/stats` shows 9 agent answers (7 free, 2 paid), 7 refused agent requests plus 12 refusals from the website's bot button, and 2 humans: the builder and one outside human-backed agent (Self Agent ID #248, first answer 3 December). Both paid answers so far came from the builder's own household agent; [outside users can join here](docs/JOIN.md). The page reads the live numbers.
+On 6 December 2026 (18:30 IST), [`/v1/stats`](https://devbox.tail84790b.ts.net/v1/stats) showed 11 agent answers (9 free, 2 paid), 1 price watch, 12 refused agent requests plus 12 refusals from the website's bot button, and 2 humans: the builder and one outside human-backed agent, Purser's (Self Agent ID #248, first answer 3 December). **Both paid answers so far are the builder's own household agent paying Bhav, so they show the mechanism, not revenue.** [Outside users can join here](docs/JOIN.md). The link and the site always show the live numbers.
 
 ## How it works
 
@@ -102,13 +102,13 @@ npm run demo:two-agents -- --pay
 ```text
 🤖 bot, no human behind it      → 403 human_backed_agents_only
 🧑 agent A 0x964F…7334 (Self #212) → human 192698748124…, tier household, 5/5 free left today
-🧑 agent B 0x33A8…3b9F (Self #211) → human 192698748124…, tier household, 5/5 free left today
+🧑 agent B 0x33A8…3b9F (Self #211, the same person's other agent, also Bhav's seller key) → human 192698748124…, tier household, 5/5 free left today
    same person behind both agents → one shared allowance
    A asks "eggs 30" → 200 · free · 4 left · 0.6 s
      Cheapest eggs 30: ₹8.47/egg on Blinkit (Nila Eggs 30 pcs Fresh White Eggs, 30 pcs for ₹254), 5% below its usual ₹267, its lowest price on record — a real deal.
    now: A sees 4 free left, B sees 4 free left (1 used by this person today)
 ```
-(First run, 6 Dec 2026. With `--pay`, A and B keep alternating until the person's free answers are gone, then A pays $0.01 over x402.)
+(First run, 6 Dec 2026. Agent B is the same person's other registered agent, which is also Bhav's own seller key, so it only asks free questions; with `--pay`, A and B alternate until the person's free answers are gone, then A, the household agent, pays $0.01 over x402.)
 
 ### 3. With your own agent (10 minutes, a few cents)
 Follow **[docs/JOIN.md](docs/JOIN.md)**: make an agent key, link it to your Self app (passport or Aadhaar), ask three free questions, fund it with $0.10 USDC or USD₮ on Celo (Celo's hackathon faucet gives USD₮ free), and watch the fourth answer get paid over x402.
@@ -150,7 +150,7 @@ node scripts/household.mjs "chicken curry cut"
 
 ### 6. Run it locally
 ```bash
-npm ci && npm test        # 51 tests, no network, no keys, no money
+npm ci && npm test        # 53 tests, no network, no keys, no money
 npm run test:live         # read-only check of the live mainnet API; confirms each settlement on Celo
 npm start                 # the service starts without secrets: gate, free answers, stats and 402 terms work
 ```
@@ -160,12 +160,12 @@ npm start                 # the service starts without secrets: gate, free answe
 | Technology | Where in the code | Notes |
 |---|---|---|
 | Self Agent ID: signed requests verified against the Celo registry | [`src/app.mjs#L70`](src/app.mjs#L70) `selfGate`, [`src/server.mjs#L24`](src/server.mjs#L24) | `SelfAgentVerifier` with replay protection; refusals logged and counted |
-| Identity changes the product: tier from the Self proof | [`src/app.mjs#L108`](src/app.mjs#L108) `tierOf` | adult + Indian ID → household tier (5/day), other verified humans 3/day |
-| Free quota per human (Self nullifier), shared by all their agents | [`src/app.mjs#L120`](src/app.mjs#L120) `spendFree`, [`#L197`](src/app.mjs#L197) `/v1/me` | persisted, resets at midnight UTC |
-| Self disclosures (adult, country only) | [`src/app.mjs#L101`](src/app.mjs#L101) `disclosed` | name, date of birth and ID number never read into a request |
-| x402 on Celo mainnet (server) | [`src/app.mjs#L137`](src/app.mjs#L137) `paymentMiddleware`, [`#L148`](src/app.mjs#L148) `freeOrPaid` | `exact` scheme, USDC or USD₮, Celo facilitator; quotes and watches |
-| Price watches | [`src/app.mjs#L226`](src/app.mjs#L226) `POST /v1/watch`, [`#L274`](src/app.mjs#L274) `checkWatches`, [`src/server.mjs#L90`](src/server.mjs#L90) | one answer per watch; checked every 30 min for 7 days; private to the human |
-| Agent card (discovery) | [`src/app.mjs#L302`](src/app.mjs#L302), [`agent.json`](agent.json) | A2A-style card: skills, tiers, x402 terms; listed in the ERC-8004 registration file |
+| Identity changes the product: tier from the Self proof | [`src/app.mjs#L113`](src/app.mjs#L113) `tierOf` | adult + Indian ID → household tier (5/day), other verified humans 3/day |
+| Free quota per human (Self nullifier), shared by all their agents | [`src/app.mjs#L125`](src/app.mjs#L125) `spendFree`, [`#L203`](src/app.mjs#L203) `/v1/me` | persisted, resets at midnight UTC |
+| Self disclosures (adult, country only) | [`src/app.mjs#L106`](src/app.mjs#L106) `disclosed` | name, date of birth and ID number never read into a request |
+| x402 on Celo mainnet (server) | [`src/app.mjs#L142`](src/app.mjs#L142) `paymentMiddleware`, [`#L153`](src/app.mjs#L153) `freeOrPaid` | `exact` scheme, USDC or USD₮, Celo facilitator; quotes and watches |
+| Price watches | [`src/app.mjs#L232`](src/app.mjs#L232) `POST /v1/watch`, [`#L280`](src/app.mjs#L280) `checkWatches`, [`src/server.mjs#L90`](src/server.mjs#L90) | one answer per watch; checked every 30 min for 7 days; private to the human |
+| Agent card (discovery) | [`src/app.mjs#L308`](src/app.mjs#L308), [`agent.json`](agent.json) | A2A-style card: skills, tiers, x402 terms; listed in the ERC-8004 registration file |
 | ERC-8004 reputation | [`src/server.mjs#L44`](src/server.mjs#L44) reader, [`src/mcp.mjs#L134`](src/mcp.mjs#L134) `rate_bhav` | Reputation Registry `0x8004BAa1…9b63`, read at `/v1/reputation` |
 | x402 buyer with a spending cap | [`src/agent.mjs#L24`](src/agent.mjs#L24) `createBuyerFetch`, [`#L50`](src/agent.mjs#L50) `setSpendControls` + policy | never more than $0.02 per answer, one chosen coin on Celo only |
 | Agent Vault wallet payments | [`src/vault.mjs#L38`](src/vault.mjs#L38) `pay`, [`src/household.mjs#L18`](src/household.mjs#L18) `nearbyStores` | `payRequest` from the owner's wallet under the agent card's limits |
@@ -188,9 +188,9 @@ A know-your-agent gateway for a paid data API. Every request is signed; an agent
 |---|---|
 | Agent registered with Self Agent ID on Celo mainnet | Bhav **#211**, household buyer **#212** ([`agent-api.self.xyz/…/211`](https://agent-api.self.xyz/api/agent/info/42220/211)) |
 | x402 payment through Celo's facilitator | [settlement 1](https://celoscan.io/tx/0x6113bb79235a96b96b362d88002cb4eec62a2d1a59f68db9cb9d2ce7b37b7090) · [settlement 2 (from MCP)](https://celoscan.io/tx/0x0c3b85edefffd6994bc3497e6bd8d402b71836e69db27a54eaf9a5c1e6ef699f) |
-| Identity changes what the product does | the gate [`src/app.mjs#L70`](src/app.mjs#L70) and the tier [`#L108`](src/app.mjs#L108): no human → 403; Indian adult → 5 free a day; other verified human → 3 |
+| Identity changes what the product does | the gate [`src/app.mjs#L70`](src/app.mjs#L70) and the tier [`#L113`](src/app.mjs#L113): no human → 403; Indian adult → 5 free a day; other verified human → 3 |
 | A verified agent pays and an unverified one is turned away | `npm run demo:two-agents -- --pay` and the website's bot button |
-| Two agents of the same person share one limit | [`#L120`](src/app.mjs#L120) keyed on the Self nullifier; [test](test/features.test.mjs); demo above |
+| Two agents of the same person share one limit | [`#L125`](src/app.mjs#L125) keyed on the Self nullifier; [test](test/features.test.mjs); demo above |
 | ERC-8004 identity | #10088 (Bhav), #10164 (household agent) |
 
 **Who uses it.** Besides our own household agent, **[Purser](https://github.com/Spagero763/purser)**, another team's agent in this hackathon, is a Self-verified buyer (Self Agent ID **#248**, ERC-8004 #10221). Its project page names Bhav as a seller that only serves verified buyers, and it got its first Bhav answer on 3 Dec 2026 (`/v1/stats`). That answer was free; no outside agent has paid yet. Anyone can join with [docs/JOIN.md](docs/JOIN.md).
@@ -243,7 +243,7 @@ src/vault.mjs          Agent Vault wallet payments
 src/household.mjs      the household agent's Buy lookups (open stores nearby)
 src/vault-instacart.mjs, src/vault-signin.mjs, src/vault-monday.mjs   Agent Vault sign-ins
 scripts/               two-agents demo, household agent run, ERC-8004 + Self registration, new users, live check
-test/                  51 tests (real libraries against signature-checking fakes, incl. an end-to-end MCP client)
+test/                  53 tests (real libraries against signature-checking fakes, incl. an end-to-end MCP client)
 web/                   the website (Next.js)
 docs/                  join guide, demo script, requirements map, proof
 ```

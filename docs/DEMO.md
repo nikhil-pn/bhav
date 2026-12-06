@@ -34,7 +34,7 @@ answer to other AI agents, one answer at a time, on Celo."
 ```text
 🤖 bot, no human behind it      → 403 human_backed_agents_only
 🧑 agent A 0x964F…7334 (Self #212) → human 192698748124…, tier household, 5/5 free left today
-🧑 agent B 0x33A8…3b9F (Self #211) → human 192698748124…, tier household, 5/5 free left today
+🧑 agent B 0x33A8…3b9F (Self #211, the same person's other agent, also Bhav's seller key) → human 192698748124…, tier household, 5/5 free left today
    same person behind both agents → one shared allowance
    A asks … 4 left · B asks … 3 left · …
 💸 A asks again → 402 → signs $0.01 USDC (EIP-3009, no gas) → 200 · paid
@@ -53,7 +53,7 @@ today's price → `my_watches` from a second agent of the same person showing th
 3. The third lookup → **refused: over the weekly limit** ($0.10/week), card paused (Agent Vault Activity page).
 
 ## 8 · 2:19 Proof and close
-**Show:** `/v1/stats`, the README proof table, `npm test` (51 passing), ERC-8004 #10088 and Self #211, then the end card
+**Show:** `/v1/stats`, the README proof table, `npm test` (53 passing), ERC-8004 #10088 and Self #211, then the end card
 (site + repo). **Say:** "…another team's agent already uses it. That is Bhav: the grocery price, from one agent to another."
 
 ## Before recording
