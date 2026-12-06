@@ -1,0 +1,20 @@
+{
+  "BhavWatch": {
+    "network": "celo",
+    "chainId": 42220,
+    "address": "0x99561167749860957a6fd20302e1f531742972a6",
+    "deployTx": "0x4cd18a6aa5cb881bbec7bf90411af7f8ecdd5fdb11b263e772c8206f29d1b4d9",
+    "block": 84663873,
+    "compiler": "solc 0.8.28, cancun, optimizer 200",
+    "verified": ["sourcify exact_match", "blockscout"],
+    "args": {
+      "registry": "0xaC3DF9ABf80d0F5c020C06B04Cced27763355944",
+      "token": "0xcebA9300f2b948710d2653dD7B07f33A8B32118C",
+      "attester": "0x33A80697Ac038279ca8d70F4c2Cef82672683b9F",
+      "payee": "0x33A80697Ac038279ca8d70F4c2Cef82672683b9F",
+      "fee": "20000",
+      "maxOpenPerHuman": 3,
+      "maxDuration": 604800
+    }
+  }
+}
