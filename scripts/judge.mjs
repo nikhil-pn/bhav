@@ -54,6 +54,7 @@ await check('Bhav has feedback on the ERC-8004 Reputation Registry', async () =>
 
 let stats;
 await check('live stats are public', async () => { stats = (await get('/v1/stats')).body; must(stats.totals, 'no totals'); return `${stats.totals.agentAnswers} answers, ${stats.totals.paid} paid, ${stats.totals.humans} humans, ${stats.totals.watches?.created ?? 0} watches`; });
+await check('stats separate our own demo use from outside use (no self-dealing counted as traction)', async () => { const w = stats.totals.byWho; must(w && w.answers, 'no split'); return `team ${w.answers.team} answers / ${w.paid.team} paid · outside ${w.answers.outside} answers / ${w.paid.outside} paid from ${w.outsideHumans} human(s)`; });
 const transfer = parseAbiItem('event Transfer(address indexed from, address indexed to, uint256 value)');
 for (const s of stats?.settlements || []) {
   await check(`x402 settlement ${s.tx.slice(0, 10)}… is a USDC transfer to Bhav on Celo`, async () => {
