@@ -10,6 +10,8 @@ export const API_BASE = (process.env.NEXT_PUBLIC_BHAV_API || "https://devbox.tai
 export const PUBLIC_API = "https://devbox.tail84790b.ts.net";
 export const PRICE_USDC = "$0.01";
 export const FREE_PER_DAY = 3;
+/** A verified adult with an Indian ID (the households Bhav serves) gets more: identity changes the product. */
+export const HOUSEHOLD_FREE_PER_DAY = 5;
 
 export const CELO = {
   id: 42220,

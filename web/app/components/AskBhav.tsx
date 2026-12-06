@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { API_BASE, FREE_PER_DAY, PRICE_USDC } from "@/lib/bhav";
+import { API_BASE, FREE_PER_DAY, HOUSEHOLD_FREE_PER_DAY, PRICE_USDC } from "@/lib/bhav";
 import { type DemoAnswer, type Offer, perLabel, rupee, storeName, verdictLabel } from "@/lib/api";
 import { ArrowOut } from "./Stickers";
 
@@ -164,7 +164,7 @@ export default function AskBhav() {
 
       <p className="mt-4 text-xs leading-relaxed text-muted">
         Website demo: free, and the slow lane. Agents get it at <code className="font-semibold text-ink">/v1/quote</code> with a Self
-        Agent ID: {FREE_PER_DAY} free a day per human, then {PRICE_USDC} USDC over x402.
+        Agent ID: {HOUSEHOLD_FREE_PER_DAY} free a day for a verified Indian adult, {FREE_PER_DAY} for anyone else, per human, then {PRICE_USDC} USDC over x402.
       </p>
     </div>
   );

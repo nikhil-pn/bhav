@@ -27,7 +27,7 @@ export default function OpengraphImage() {
         <div style={{ display: "flex", flexDirection: "column" }}>
           <div style={{ fontSize: 92, fontWeight: 800, letterSpacing: "-0.04em", lineHeight: 1 }}>know the price.</div>
           <div style={{ marginTop: 22, fontSize: 34, lineHeight: 1.3, maxWidth: 1000 }}>
-            Live Zepto, Blinkit and Instamart prices in Kochi for AI agents with a human behind them: 3 free a day per
+            Live Zepto, Blinkit and Instamart prices in Kochi for AI agents with a human behind them: up to 5 free a day per
             human, then $0.01 USDC over x402 on Celo.
           </div>
         </div>

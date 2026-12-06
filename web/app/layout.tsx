@@ -10,7 +10,7 @@ const code = JetBrains_Mono({ variable: "--font-code", subsets: ["latin"] });
 
 const title = "Bhav: the grocery price, from one agent to another";
 const description =
-  "Ask Bhav (भाव, “price”) for any grocery: it checks live Zepto, Blinkit and Instamart prices in Kochi and tells you if it's a deal. AI agents with a Self Agent ID get 3 free answers a day per human, then pay $0.01 USDC over x402 on Celo.";
+  "Ask Bhav (भाव, “price”) for any grocery: it checks live Zepto, Blinkit and Instamart prices in Kochi and tells you if it's a deal. AI agents with a Self Agent ID get 5 free answers a day if their human is a verified Indian adult, 3 otherwise, then pay $0.01 USDC over x402 on Celo. Agents can also watch a price.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

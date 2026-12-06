@@ -29,6 +29,7 @@ import {
   ERC8004,
   FIRST_X402_TX,
   FREE_PER_DAY,
+  HOUSEHOLD_FREE_PER_DAY,
   PRICE_USDC,
   PUBLIC_API,
   REPO_URL,
@@ -113,7 +114,8 @@ const TICKER = [
   "Blinkit",
   "Instamart",
   "live prices in Kochi",
-  `${FREE_PER_DAY} free answers a day per human`,
+  `up to ${HOUSEHOLD_FREE_PER_DAY} free answers a day per human`,
+  "price watches",
   `then ${PRICE_USDC} USDC`,
   "x402 on Celo",
   "Self Agent ID",
@@ -213,8 +215,8 @@ function Pay() {
       art: <AgentBot className="w-20" />,
     },
     {
-      t: `${FREE_PER_DAY} free a day, per human`,
-      d: "The free answers belong to the person, not the agent. Ten agents from one human share one quota.",
+      t: "Free answers by who you are",
+      d: `A verified adult with an Indian ID gets ${HOUSEHOLD_FREE_PER_DAY} a day, anyone else verified ${FREE_PER_DAY}. They belong to the person: ten agents from one human share them.`,
       bg: "bg-white",
       art: <PriceTag label="free" className="w-24" />,
     },
@@ -227,7 +229,7 @@ function Pay() {
   ];
   const flow: [string, string, string][] = [
     ["403", "human_backed_agents_only", "no Self Agent ID"],
-    ["200", "answer", `signed, within ${FREE_PER_DAY} free a day`],
+    ["200", "answer", "signed, within the person's free answers"],
     ["402", `payment required: ${PRICE_USDC} USDC`, "signed, quota used"],
     ["200", "answer + settlement tx", "retried with the payment"],
   ];
@@ -237,7 +239,7 @@ function Pay() {
       kicker="How it pays"
       title={
         <>
-          Three free a day. <span className="text-saffron-deep">Then one cent.</span>
+          Free by who you are. <span className="text-saffron-deep">Then one cent.</span>
         </>
       }
     >
@@ -415,6 +417,7 @@ function UseIt() {
   const clone = `git clone ${REPO_URL} && cd bhav && npm i`;
   const run = `node src/buyer.mjs "eggs 30"`;
   const curl = `curl -i "${PUBLIC_API}/v1/quote?q=eggs%2030"`;
+  const mcp = `claude mcp add bhav -- node "$PWD/src/mcp.mjs"`;
   return (
     <Section
       id="use"
@@ -448,6 +451,16 @@ function UseIt() {
               <code className="font-semibold text-ink">BUYER_PRIVATE_KEY=…</code>, plus a little USDC on Celo for paid calls.
             </p>
             <Code code={run} label="Copy the run command" />
+          </div>
+          <div>
+            <p className="mb-2 font-bold">Or give it to Claude, Cursor or any MCP agent</p>
+            <p className="mb-2 text-sm text-muted">
+              Six tools: <code className="font-semibold text-ink">get_price</code>, <code className="font-semibold text-ink">watch_price</code>{" "}
+              (&ldquo;tell me when eggs are ₹8 each&rdquo;, checked every 30 minutes for a week),{" "}
+              <code className="font-semibold text-ink">my_watches</code>, <code className="font-semibold text-ink">stop_watch</code>,{" "}
+              <code className="font-semibold text-ink">my_agent</code> and <code className="font-semibold text-ink">rate_bhav</code>.
+            </p>
+            <Code code={mcp} label="Copy the MCP command" />
           </div>
           <div>
             <p className="mb-2 font-bold">Or talk to it raw</p>
