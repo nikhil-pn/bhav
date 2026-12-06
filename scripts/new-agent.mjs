@@ -20,5 +20,7 @@ Your agent address: ${address}
 
 Next:
   1. npm run agent:link      → open the link on your phone and confirm in the Self app
-  2. send 0.10 USDC on Celo (from your own wallet) to ${address}
+  2. fund it for paid answers: free 0.10 USD₮ from Celo's hackathon faucet
+     https://app.faucetdrops.io/faucet/celo-agentic-hackathons-usdt-c654 (code QXO4ND), or send 0.10 USDC/USD₮ on Celo,
+     to ${address}
   3. npm run ask -- "eggs 30"`);
