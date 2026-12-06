@@ -65,6 +65,29 @@ for (const s of stats?.settlements || []) {
     return `${Number(paid.value) / 1e6} USDC from ${paid.from.slice(0, 8)}…`;
   });
 }
+// BhavWatch: the per-person rule enforced on chain (contracts/src/BhavWatch.sol, deployments/celo.json).
+const { readFileSync } = await import('node:fs');
+const { BHAV_WATCH_ABI } = await import('../src/watch-chain.mjs');
+const { encodeFunctionData, decodeErrorResult } = await import('viem');
+const WATCH = JSON.parse(readFileSync(new URL('../deployments/celo.json', import.meta.url), 'utf8')).BhavWatch;
+await check('BhavWatch is deployed with Self\'s registry, a 3-watch cap per person and Bhav as attester', async () => {
+  const [reg, max, att] = await Promise.all(['registry', 'maxOpenPerHuman', 'attester'].map((f) => chain.readContract({ address: WATCH.address, abi: BHAV_WATCH_ABI, functionName: f })));
+  must(getAddress(reg) === getAddress(SELF_REGISTRY) && Number(max) === 3 && getAddress(att) === getAddress(AGENTS.bhav.key), `${reg} ${max} ${att}`);
+  return `${WATCH.address} (verified on Sourcify)`;
+});
+await check('on chain, an address with no Self Agent ID cannot open a watch (NotHumanBacked)', async () => {
+  const data = encodeFunctionData({ abi: BHAV_WATCH_ABI, functionName: 'open', args: ['eggs 30', 800, 1, Math.floor(Date.now() / 1000) + 86400] });
+  try { await chain.call({ account: '0x000000000000000000000000000000000000dEaD', to: WATCH.address, data }); throw new Error('did not revert'); }
+  catch (e) { const raw = e?.walk?.((x) => typeof x?.data === 'string' && x.data.startsWith('0x'))?.data ?? e?.cause?.data ?? e?.data; const name = (() => { try { return decodeErrorResult({ abi: BHAV_WATCH_ABI, data: raw }).errorName; } catch { return e.shortMessage; } })(); must(name === 'NotHumanBacked', name); }
+  return 'simulated eth_call';
+});
+for (const [claim, hash, want] of [
+  ['the same person\'s 4th watch (agent #211 after #212 + #211 opened 3) reverted on chain', '0x1723896c2831e934d50b36f504ca45f163ff2245f422ff09e35e55eb57c0ad04', 'reverted'],
+  ['a real hit was filled with Bhav\'s signed price (eggs ₹8.47 ≤ ₹8.50 on Blinkit)', '0x7c2bf817d32dba449dfb93ecd1935e8ba47a87e4bf3d42b6aa745e8ed5cf8944', 'success'],
+]) {
+  await check(claim, async () => { const r = await chain.getTransactionReceipt({ hash }); must(r.status === want && getAddress(r.to) === getAddress(WATCH.address), r.status); return `${hash.slice(0, 10)}… ${r.status}`; });
+}
+
 await check('the savings numbers are public and re-runnable', async () => { const s = (await get('/v1/savings')).body; must(s.available && s.weeklyBasket.savedVsDearestApp > 0, 'missing'); return `₹${s.weeklyBasket.savedVsDearestApp}/week vs the dearest app (scripts/savings.mjs)`; });
 
 console.log(`\n${failed ? `${failed} FAILED` : 'all checks passed'}`);
