@@ -41,7 +41,7 @@ const fromBlock = BigInt(DEPLOY.block);
 async function why(account, data) {
   try { await pub.call({ account: account.address, to: WATCH, data }); return null; }
   catch (e) {
-    const raw = e?.cause?.data ?? e?.data ?? e?.walk?.((x) => x?.data)?.data;
+    const raw = e?.walk?.((x) => typeof x?.data === 'string' && x.data.startsWith('0x'))?.data ?? e?.cause?.data ?? e?.data;
     try { return decodeErrorResult({ abi: BHAV_WATCH_ABI, data: raw }).errorName; } catch { return e.shortMessage || 'reverted'; }
   }
 }
