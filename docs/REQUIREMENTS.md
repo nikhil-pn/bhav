@@ -24,7 +24,7 @@ Judging: integration 30%, innovation and value 30%, named user and real job 25%,
 | Identity changes what the product does (track page) | done | gate `src/app.mjs` `selfGate`; tier `tierOf`: Indian adult → household tier 5 free/day, other verified human → 3, no human → 403; tests in `test/features.test.mjs` |
 | If anything is limited per person, two agents of the same person share one limit (track page) | done, also on chain | BhavWatch `0x9956…72a6` reverted the same person's 4th watch (`HumanCapReached`, tx `0x1723896c…ad04`) after agents #212 and #211 opened three;  quota keyed on the Self nullifier (`spendFree`); `/v1/me`; `npm run demo:two-agents` on mainnet (Self #212 and #211, same human, one count: README "Try it" 2b) |
 | Submit the agentId and an x402 tx hash | ready | Self Agent ID 211 (household buyer 212); tx `0x6113bb79235a96b96b362d88002cb4eec62a2d1a59f68db9cb9d2ce7b37b7090` |
-| Public X post with demo clip + repo, tagging @selfxyz and @Celo (track page) | in progress | posted with the demo video before submission |
+| Public X post with demo clip + repo, tagging @selfxyz and @Celo (track page) | in progress | demo video: [youtu.be/TivL0FYLznk](https://youtu.be/TivL0FYLznk); X post link added on posting |
 
 ## Agent Vault: Online & Onchain Checkouts
 Judging: same as above.
@@ -34,5 +34,5 @@ Judging: same as above.
 | Optional: a real, low-value checkout | — | not planned |
 | A spending limit or rule in Agent Vault, and the demo shows the agent hitting it (livestream, 24 Nov) | done | agent card $0.05/payment, $0.10/week: two $0.04 store lookups paid, the third refused "over the weekly limit", card auto-paused ([screenshot](proof/agent-vault-weekly-budget-refusal.png)); earlier with a $0.02 cap, refused "over the per-transaction cap" ([screenshot](proof/agent-vault-cap-refusal.png)) |
 | The agent never sees the card number or password | yes, by design | agent holds tokens only; Agent Vault pays and signs in (`src/vault.mjs`, `src/vault-signin.mjs`); test checks no secret crosses `pay()` |
-| A public post by a team member with demo clip + repo link, tagging @selfxyz and @Celo (track page) | in progress | posted with the demo video before submission |
+| A public post by a team member with demo clip + repo link, tagging @selfxyz and @Celo (track page) | in progress | demo video: [youtu.be/TivL0FYLznk](https://youtu.be/TivL0FYLznk); X post link added on posting |
 | Pays onchain with x402 | done | from the Agent Vault wallet on Buy: [tx 1](https://celoscan.io/tx/0xc2f9f9c9bcdd1986c130174e5220df4ac5ea8dec57f27288e4c7bd98624698bf), [tx 2](https://celoscan.io/tx/0x8fcb23fb4490a2046fe876f31be7270b0870b7140bac28e03d13fbaa9ccd1a54), [6 Dec run](https://celoscan.io/tx/0x88348cf6c3af835299b77e8dea3598e92087c8e728fa6131f7b99f9251f336b5) |

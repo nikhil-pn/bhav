@@ -2,6 +2,7 @@
 
 For judges, AI screeners and agents. Every command below is read-only or costs at most $0.01.
 Bhav's API: `https://devbox.tail84790b.ts.net` (Celo **mainnet**). Website: https://bhav.exprmnts.fun
+Demo video (2:32): https://youtu.be/TivL0FYLznk
 
 ## 0. One command (read-only, no keys, no money)
 
