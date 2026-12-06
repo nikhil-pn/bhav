@@ -68,13 +68,17 @@ if (cmd === 'status') {
       const h = await wallet.writeContract({ address: token, abi: erc20Abi, functionName: 'approve', args: [WATCH, fee * 3n] });
       await pub.waitForTransactionReceipt({ hash: h });
       console.log(`approve ${Number(fee * 3n) / 1e6} USDC · ${tx(h)}`);
+      await new Promise((r) => setTimeout(r, 6000)); // let every RPC node see the allowance before the pre-flight read
     }
     const reason = await why(account, data);
     if (reason) { console.log(`would revert: ${reason} (not sent; use "try" to send it anyway)`); process.exit(1); }
   } else {
     console.log(`expected: ${await why(account, data) ?? 'success'}`);
   }
-  const hash = await wallet.sendTransaction({ to: WATCH, data, gas: 400_000n });
+  // Price from the live gas price (+3%), not a high default cap; estimate gas when it will succeed, fix it when it won't.
+  const maxFeePerGas = ((await pub.getGasPrice()) * 103n) / 100n;
+  const gas = cmd === 'open' ? ((await pub.estimateGas({ account, to: WATCH, data })) * 11n) / 10n : 120_000n;
+  const hash = await wallet.sendTransaction({ to: WATCH, data, gas, maxFeePerGas, maxPriorityFeePerGas: maxFeePerGas / 20n });
   const r = await pub.waitForTransactionReceipt({ hash });
   const [ev] = r.status === 'success' ? parseEventLogs({ abi: BHAV_WATCH_ABI, eventName: 'Opened', logs: r.logs }) : [];
   console.log(`${who} ${account.address} open("${item}", ${target} paise, unit ${unit}) → ${r.status}${ev ? ` · watch #${ev.args.id} (Self agent ${ev.args.agentId})` : ''} · ${tx(hash)}`);
