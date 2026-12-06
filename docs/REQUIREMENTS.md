@@ -30,7 +30,7 @@ Judging: integration 30%, innovation and value 30%, named user and real job 25%,
 Judging: same as above.
 | Requirement | Status | Proof |
 |---|---|---|
-| The agent signs in on a regular website through Agent Vault (meets the requirement) | done | instacart.com, 27 Nov 22:06 UTC (28 Nov IST): login opened by Agent Vault (owner approved; vault-minted password), captcha solved by the owner on the live page, account page reached: [log](proof/instacart-signin-2026-11-28.log), [screenshot](proof/instacart-signed-in-via-agent-vault-live-page.png). amazon.in tried first: blocked as automated after the password |
+| The agent signs in on a regular website through Agent Vault (meets the requirement) | done | keralaspicesonline.com (Kerala groceries), 6 Dec: signup approved by the account holder, account opened with a vault-minted 24-character password nobody has seen, then a fresh-session sign-in ([log](proof/keralaspices-2026-12-06.log)). Earlier: instacart.com, 28 Nov ([log](proof/instacart-signin-2026-11-28.log)) |
 | Optional: a real, low-value checkout | — | not planned |
 | A spending limit or rule in Agent Vault, and the demo shows the agent hitting it (livestream, 24 Nov) | done | agent card $0.05/payment, $0.10/week: two $0.04 store lookups paid, the third refused "over the weekly limit", card auto-paused ([screenshot](proof/agent-vault-weekly-budget-refusal.png)); earlier with a $0.02 cap, refused "over the per-transaction cap" ([screenshot](proof/agent-vault-cap-refusal.png)) |
 | The agent never sees the card number or password | yes, by design | agent holds tokens only; Agent Vault pays and signs in (`src/vault.mjs`, `src/vault-signin.mjs`); test checks no secret crosses `pay()` |
