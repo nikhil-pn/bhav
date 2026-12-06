@@ -152,6 +152,21 @@ export function createApp(o) {
     ? { kind: 'free', tier: tierOf(req.agent).tier, freeLeftToday: Math.max(0, tierOf(req.agent).freePerDay - used(req.agent.human)) }
     : { kind: 'paid', price: priceText, network: X402.caip });
   // Free while the human has answers left today, otherwise x402.
+  // When in the day an item is usually cheapest, from the archive analysis (o.savings). Says so plainly when there is
+  // no pattern (a gap under 2% between the best and worst hour), instead of inventing one.
+  const WINDOW_ITEMS = [[/curry\s*cut/i, 'chicken curry cut'], [/breast/i, 'chicken breast'], [/\beggs?\b/i, 'eggs']];
+  function buyWindowFor(q) {
+    const name = WINDOW_ITEMS.find(([re]) => re.test(q))?.[1];
+    const it = name && o.savings?.items?.[name];
+    if (!it?.bestIstHours?.length || !it.worstIstHour) return null;
+    const best = it.bestIstHours[0]; const worst = it.worstIstHour;
+    const gapPct = Math.round(((worst.medianCheapest - best.medianCheapest) / worst.medianCheapest) * 1000) / 10;
+    const basis = `${o.savings.from?.slice(0, 10)} to ${o.savings.to?.slice(0, 10)}, ${it.hoursCompared} hours`;
+    return gapPct < 2
+      ? { item: name, pattern: false, note: `No time-of-day pattern for ${name} (best and worst hour within ${gapPct}%).`, basis }
+      : { item: name, pattern: true, cheapestAround: best.hour, median: best.medianCheapest, dearestAround: worst.hour, medianAtDearest: worst.medianCheapest, gapPct, unit: it.unit, basis };
+  }
+
   const freeOrPaid = (req, res, next) => {
     if (used(req.agent.human) < tierOf(req.agent).freePerDay) { req.bhavFree = true; return next(); }
     return paid(req, res, next);
@@ -193,6 +208,7 @@ export function createApp(o) {
       else res.on('finish', () => log({ kind: 'paid', ...base, usdc: Number(PRICE_ATOMIC) / 1e6, settlement: settlementOf(res) }));
       res.json({
         ...answer,
+        buyWindow: buyWindowFor(q),
         billing: billingOf(req),
         agent: { address: req.agent.address, selfAgentId: req.agent.agentId, human: { adult: req.agent.adult, country: req.agent.country } },
       });
