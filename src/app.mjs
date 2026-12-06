@@ -77,6 +77,11 @@ export function createApp(o) {
         how: 'https://docs.self.xyz/docs/agent-id/overview/',
       });
     }
+    // Bhav takes every input from the URL, which the signature covers. A request body would not be
+    // covered (we verify against an empty body), so any body is refused instead of silently ignored.
+    if (Number(h['content-length'] || 0) > 0 || h['transfer-encoding']) {
+      return res.status(400).json({ error: 'body_not_allowed', message: 'Bhav reads everything from the URL (which your Self signature covers). Send no request body.' });
+    }
     let r;
     try {
       r = await o.verifier.verify({
@@ -140,7 +145,7 @@ export function createApp(o) {
     'POST /v1/watch': { accepts, mimeType: 'application/json',
       description: 'Watch a grocery price in Kochi for 7 days; reports when the cheapest offer drops to your target' },
   }, resourceServer);
-  const priceText = `$${Number(PRICE_ATOMIC) / 1e6} USDC`;
+  const priceText = `$${Number(PRICE_ATOMIC) / 1e6} ${X402.usdt ? 'USDC or USD₮' : 'USDC'}`;
   const billingOf = (req) => (req.bhavFree
     ? { kind: 'free', tier: tierOf(req.agent).tier, freeLeftToday: Math.max(0, tierOf(req.agent).freePerDay - used(req.agent.human)) }
     : { kind: 'paid', price: priceText, network: X402.caip });
@@ -151,7 +156,8 @@ export function createApp(o) {
   };
 
   const app = express();
-  app.get('/health', (_req, res) => res.json({ ok: true, network: NET, payTo: PAY_TO, freePerDay: FREE_PER_DAY, price: `$${Number(PRICE_ATOMIC) / 1e6} USDC` }));
+  const tiersPublic = { household: HOUSEHOLD_FREE, standard: FREE_PER_DAY };
+  app.get('/health', (_req, res) => res.json({ ok: true, network: NET, payTo: PAY_TO, freePerDay: tiersPublic, price: priceText, pays: accepts.map((a) => a.price.extra.name) }));
 
   // Anyone (and any browser) may read stats, try the demo, or watch a refusal happen.
   app.use((req, res, next) => {
@@ -374,7 +380,7 @@ export function createApp(o) {
     const served = ev.filter((e) => e.kind === 'free' || e.kind === 'paid' || e.kind === 'watch');
     const ws = Object.values(watchStore);
     res.json({
-      network: X402.caip, explorer: X402.explorer, payTo: PAY_TO, price: `$${Number(PRICE_ATOMIC) / 1e6} USDC`, freePerHumanPerDay: FREE_PER_DAY,
+      network: X402.caip, explorer: X402.explorer, payTo: PAY_TO, price: priceText, pays: accepts.map((a) => a.price.extra.name), freePerHumanPerDay: tiersPublic,
       since: ev[0]?.ts,
       totals: {
         agentAnswers: served.length, free: count('free') + ev.filter((e) => e.kind === 'watch' && e.billing === 'free').length, paid: paidEv.length,

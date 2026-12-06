@@ -93,6 +93,26 @@ test('/v1/me is free, and two agents of one human see the same shared allowance'
   assert.equal((await get(a, `${bhav.base}/v1/quote?q=milk`)).body.billing.kind, 'paid');
 });
 
+test('a request body is refused: the Self signature covers the URL only, so nothing unsigned is read', async () => {
+  const bhav = await startBhav();
+  // A raw request with Self headers and a body: refused before any signature or price work.
+  const r = await fetch(watch(bhav, 'eggs 30', 8), {
+    method: 'POST', body: '{"below":1}',
+    headers: { 'content-type': 'application/json', 'x-self-agent-signature': '0x00', 'x-self-agent-timestamp': String(Date.now()) },
+  });
+  assert.equal(r.status, 400);
+  assert.equal((await r.json()).error, 'body_not_allowed');
+  assert.equal(bhav.prices.calls, 0);
+});
+
+test('health and stats state the tiers and both coins', async () => {
+  const bhav = await startBhav({ freePerDay: 3, householdFreePerDay: 5 });
+  const h = await (await fetch(`${bhav.base}/health`)).json();
+  assert.deepEqual([h.freePerDay, h.price], [{ household: 5, standard: 3 }, '$0.01 USDC or USD₮']);
+  const s = await (await fetch(`${bhav.base}/v1/stats`)).json();
+  assert.deepEqual(s.freePerHumanPerDay, { household: 5, standard: 3 });
+});
+
 test('/v1/me refuses an agent with no human behind it', async () => {
   const bhav = await startBhav();
   assert.equal((await fetch(`${bhav.base}/v1/me`)).status, 403);

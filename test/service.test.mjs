@@ -57,7 +57,7 @@ const events = (bhav) => readFileSync(join(bhav.dataDir, 'events.jsonl'), 'utf8'
 test('health shows network, payee and price', async () => {
   const bhav = await startBhav();
   const r = await (await fetch(`${bhav.base}/health`)).json();
-  assert.deepEqual(r, { ok: true, network: 'mainnet', payTo: PAY_TO, freePerDay: 3, price: '$0.01 USDC' });
+  assert.deepEqual(r, { ok: true, network: 'mainnet', payTo: PAY_TO, freePerDay: { household: 3, standard: 3 }, price: '$0.01 USDC or USD₮', pays: ['USDC', 'Tether USD'] });
 });
 
 test('an agent with no Self Agent ID is refused and never reaches the price lookup', async () => {

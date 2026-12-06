@@ -57,7 +57,7 @@ test('through MCP: price, tier, a watch that fires, shared by the human\'s secon
   assert.equal(me.agentAddress, first.address);
   assert.equal(me.me.tier, 'household');
   assert.equal(me.me.freeLeftToday, 5);
-  assert.deepEqual(me.bhav, { up: true, price: '$0.01 USDC' });
+  assert.deepEqual(me.bhav, { up: true, price: '$0.01 USDC or USD₮' });
 
   const price = await first.call('get_price', { item: 'eggs 30' });
   assert.match(price.answer, /₹9\/egg on Zepto/);
