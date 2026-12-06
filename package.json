@@ -12,6 +12,8 @@
     "start": "node src/server.mjs",
     "test": "node --test \"test/*.test.mjs\"",
     "test:live": "node scripts/smoke.mjs",
+    "contracts:build": "cd contracts && forge build --sizes",
+    "contracts:test": "cd contracts && forge build && forge test -vv && cd .. && node --test \"contracts/node-test/*.test.mjs\"",
     "buyer": "node src/buyer.mjs",
     "agent:new": "node scripts/new-agent.mjs",
     "agent:link": "BHAV_NETWORK=mainnet BHAV_ENV_FILE=my-agent.env node scripts/self-register.mjs link",
