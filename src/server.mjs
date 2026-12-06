@@ -37,6 +37,26 @@ async function quote(q) {
   return pricesMod.quote(q);
 }
 
+// Bhav's reputation on the ERC-8004 Reputation Registry (Celo mainnet), read-only.
+// getSummary needs the list of clients (ERC-8004 v2 asks callers to choose whose feedback to trust).
+const REPUTATION_REGISTRY = '0x8004BAa17C55a88189AE136b182e5fdA19dE9b63';
+const AGENT_ID = BigInt(process.env.BHAV_AGENT_ID || 10088);
+async function reputation() {
+  const { createPublicClient, http, parseAbi } = await import('viem');
+  const { celo } = await import('viem/chains');
+  const c = createPublicClient({ chain: celo, transport: http('https://forno.celo.org') });
+  const abi = parseAbi([
+    'function getClients(uint256 agentId) view returns (address[])',
+    'function getSummary(uint256 agentId, address[] clientAddresses, string tag1, string tag2) view returns (uint64 count, int128 summaryValue, uint8 summaryValueDecimals)',
+  ]);
+  const clients = await c.readContract({ address: REPUTATION_REGISTRY, abi, functionName: 'getClients', args: [AGENT_ID] });
+  if (!clients.length) return { agentId: Number(AGENT_ID), registry: REPUTATION_REGISTRY, count: 0, clients: 0, average: null };
+  const [count, value, decimals] = await c.readContract({ address: REPUTATION_REGISTRY, abi, functionName: 'getSummary', args: [AGENT_ID, clients, '', ''] });
+  return { agentId: Number(AGENT_ID), registry: REPUTATION_REGISTRY, count: Number(count), clients: clients.length,
+    average: Number(value) / 10 ** Number(decimals), scale: '0-100' };
+}
+
+const PUBLIC_URL = process.env.BHAV_PUBLIC_URL || 'https://devbox.tail84790b.ts.net';
 const app = createApp({
   net: NET,
   payTo: PAY_TO,
@@ -46,11 +66,38 @@ const app = createApp({
   dataDir: process.env.BHAV_DATA_DIR || join(ROOT, '.data'),
   priceAtomic: process.env.BHAV_PRICE_ATOMIC,
   freePerDay: process.env.BHAV_FREE_PER_DAY,
+  householdFreePerDay: process.env.BHAV_HOUSEHOLD_FREE_PER_DAY ?? 5,
   demoGapMs: process.env.BHAV_DEMO_GAP_MS,
   demoPerDay: process.env.BHAV_DEMO_PER_DAY,
+  reputation: NET === 'mainnet' ? reputation : undefined,
+  card: {
+    publicUrl: PUBLIC_URL, site: 'https://bhav.exprmnts.fun', repo: 'https://github.com/nikhil-pn/bhav',
+    erc8004: { agentId: Number(AGENT_ID), registry: 'eip155:42220:0x8004A169FB4a3325136EB29fA0ceB6D2e539a432' },
+    selfAgentId: Number(process.env.BHAV_SELF_AGENT_ID || 211),
+  },
 });
 
 const port = Number(process.env.PORT || 3420);
 app.listen(port, process.env.HOST || '127.0.0.1', () => {
   console.log(`bhav on :${port} · x402 ${NET} (${NETWORKS[NET].caip}) · payTo ${PAY_TO} · ${process.env.BHAV_FREE_PER_DAY || 3} free/human/day`);
 });
+
+// Background jobs (off with BHAV_JOBS=0, e.g. in CI):
+// - price watches are checked every 30 min;
+// - a few everyday items are looked up every 15 min so agents asking for them get an answer in about a second
+//   (the store answers stay cached for BHAV_PRICE_CACHE_MS, 20 min in the service unit). Gentle on purpose:
+//   one item at a time, a handful of items, the stores' own pacing in src/prices/live.mjs still applies.
+if (process.env.BHAV_JOBS !== '0') {
+  const WARM = (process.env.BHAV_WARM_ITEMS || 'eggs 30,milk 1 litre,chicken curry cut,onion 1kg,tomato 1kg').split(',').map((s) => s.trim()).filter(Boolean);
+  let busy = false;
+  const every = (ms, fn) => { setTimeout(fn, 20_000); setInterval(fn, ms); };
+  every(15 * 60 * 1000, async () => {
+    if (busy) return; busy = true;
+    for (const item of WARM) { try { await quote(item); } catch { /* a store hiccup: the next round retries */ } }
+    busy = false;
+  });
+  every(30 * 60 * 1000, async () => {
+    try { const r = await app.locals.checkWatches(); if (r.checked || r.failed) console.log(`watches: ${JSON.stringify(r)}`); }
+    catch (e) { console.warn(`watch check failed: ${e.message}`); }
+  });
+}
