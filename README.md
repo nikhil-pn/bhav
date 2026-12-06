@@ -52,7 +52,8 @@ Built during Celo's *Agents Open for Business* hackathon (from 21 Nov 2026). See
 | Paid answers: 3 free, then $0.01 USDC over x402 | [CLI agent](https://celoscan.io/tx/0x6113bb79235a96b96b362d88002cb4eec62a2d1a59f68db9cb9d2ce7b37b7090) · [MCP agent](https://celoscan.io/tx/0x0c3b85edefffd6994bc3497e6bd8d402b71836e69db27a54eaf9a5c1e6ef699f) |
 | Agent Vault wallet paying Buy (two store lookups) | [lookup 1](https://celoscan.io/tx/0xc2f9f9c9bcdd1986c130174e5220df4ac5ea8dec57f27288e4c7bd98624698bf) · [lookup 2](https://celoscan.io/tx/0x8fcb23fb4490a2046fe876f31be7270b0870b7140bac28e03d13fbaa9ccd1a54) |
 | The third lookup refused by Agent Vault, over the weekly budget | [screenshot](docs/proof/agent-vault-weekly-budget-refusal.png) |
-| Agent Vault sign-in to a store (instacart.com) | [log](docs/proof/instacart-signin-2026-11-28.log) · [owner's live view](docs/proof/instacart-signed-in-via-agent-vault-live-page.png) |
+| Agent Vault account + sign-in at a Kerala grocery store (keralaspicesonline.com): vault-minted password, then a fresh-session sign-in | [log](docs/proof/keralaspices-2026-12-06.log) |
+| Earlier: Agent Vault sign-in to instacart.com (US, passwordless) | [log](docs/proof/instacart-signin-2026-11-28.log) · [owner's live view](docs/proof/instacart-signed-in-via-agent-vault-live-page.png) |
 
 On 6 December 2026 (20:00 IST), [`/v1/stats`](https://devbox.tail84790b.ts.net/v1/stats) showed 11 agent answers (9 free, 2 paid), 1 price watch, 20 refused agent requests (most of them our own checks and reviewers' probes) plus 12 refusals from the website's bot button, and 2 humans: the builder and one outside human-backed agent, Purser's (Self Agent ID #248, first answer 3 December). **Both paid answers so far are the builder's own household agent paying Bhav, so they show the mechanism, not revenue.** [Outside users can join here](docs/JOIN.md). The link and the site always show the live numbers.
 
@@ -173,10 +174,13 @@ Live run through MCP on 6 Dec 2026: "tell me when 30 eggs are ₹8 each or less"
 ```bash
 node scripts/household.mjs "chicken curry cut"
 ```
-1. **Self Agent ID:** it asks Bhav for the cheapest price as Self Agent ID #212 (free answers first, then x402).
-2. **Agent Vault sign-in:** it signs in to instacart.com with a login Agent Vault opened for it; the password was minted in the vault and nobody has seen it. Instacart's reCAPTCHA goes to the owner's phone. Instacart serves the US, not Kochi: it is the one grocery site in Agent Vault's registry with a verified sign-in, so this step shows the capability. amazon.in was tried first and answers the proxy with its automated-access block page.
-3. **Agent Vault wallet:** it pays $0.04 on [Buy](https://usebuy.ai) for a Google Places lookup of open supermarkets nearby (e.g. Finemart Supermarket, Kakkanad: open, 4.0).
-4. **Agent Vault limit:** it looks up again; the third lookup would pass the $0.10 weekly budget, so Agent Vault refuses it (nothing paid) and pauses the card until the owner resumes it.
+1. **Self Agent ID:** it asks Bhav for the cheapest price as Self Agent ID #212 (free answers first, then x402). Its buyer first checks on chain that Bhav is a Self-verified human too.
+2. **Bhav decides:** in stock at a normal price on Zepto / Blinkit / Instamart → done (those apps sign in by phone OTP, which stays the owner's). Out of stock or above its usual price → Agent Vault acts (`--fallback` takes this path on purpose for a demo).
+3. **Agent Vault wallet:** it pays $0.04 on [Buy](https://usebuy.ai) for a Google Places lookup of supermarkets open nearby (e.g. Finemart Supermarket, Kakkanad: open, 4.0).
+4. **Agent Vault sign-in:** it signs in to the household's Kerala grocery account, [keralaspicesonline.com](https://www.keralaspicesonline.com), whose account Agent Vault opened on 6 Dec with a 24-character password minted in the vault: the account holder approved it, nobody has ever seen the password, and the agent held only `av_login_…` tokens ([log](docs/proof/keralaspices-2026-12-06.log)). Nothing is ordered.
+5. **Agent Vault limit** (`--limit`): it keeps looking up; the lookup that would pass the $0.10 weekly budget is refused by Agent Vault (nothing paid) and the card pauses until the owner resumes it.
+
+Stores tried and why they are not used: instacart.com (signed in 28 Nov, but US-only and passwordless); amazon.in (answers the proxy with its automated-access page after the password); dailyfish.in (Kochi; the account was created but the site sends no emails, so no password could ever be set: [log](docs/proof/dailyfish-2026-12-06.log)).
 
 ![The household agent's four steps on the site, with proof links](docs/images/household-agent.jpg)
 
@@ -204,7 +208,8 @@ npm start                 # the service starts without secrets: gate, free answe
 | ERC-8004 reputation | [`src/server.mjs#L45`](src/server.mjs#L45) reader, [`src/mcp.mjs#L206`](src/mcp.mjs#L206) `rate_bhav` | Reputation Registry `0x8004BAa1…9b63`, read at `/v1/reputation` |
 | x402 buyer with a spending cap | [`src/agent.mjs#L24`](src/agent.mjs#L24) `createBuyerFetch`, [`#L50`](src/agent.mjs#L50) `setSpendControls` + policy | never more than $0.02 per answer, one chosen coin on Celo only |
 | Agent Vault wallet payments | [`src/vault.mjs#L38`](src/vault.mjs#L38) `pay`, [`src/household.mjs#L18`](src/household.mjs#L18) `nearbyStores` | `payRequest` from the owner's wallet under the agent card's limits |
-| Agent Vault sign-in and owner handoff | [`src/vault-instacart.mjs#L31`](src/vault-instacart.mjs#L31), [`#L43`](src/vault-instacart.mjs#L43) | vault-opened login; captcha and email code handed to the owner |
+| Agent Vault signup + sign-in with a vault-minted password | [`src/vault-keralaspices.mjs`](src/vault-keralaspices.mjs) `requestKsLogin`, `register`, `signIn` | account holder approves the signup; the proxy types the password; a captcha would go to the owner's phone |
+| Agent Vault sign-in and owner handoff (earlier) | [`src/vault-instacart.mjs#L31`](src/vault-instacart.mjs#L31), [`#L43`](src/vault-instacart.mjs#L43) | vault-opened login; captcha and email code handed to the owner |
 | MCP server and agent skill | [`src/mcp.mjs`](src/mcp.mjs), [`SKILL.md`](SKILL.md) | eight tools (table above); the key stays in a local file, never in the model |
 | ERC-8004 identities | [`scripts/register-8004.mjs`](scripts/register-8004.mjs), [`agent.json`](agent.json), [`household-agent.json`](household-agent.json) | #10088 and #10164 on Celo mainnet |
 | Attribution tag on every transaction we send | [`scripts/chain.mjs`](scripts/chain.mjs) `withAttribution` | tag `celo_bc5d483f879e` (Loops: tag seen, agent wallet on file) |
@@ -247,10 +252,10 @@ Self's six requirements, and where each one is met:
 
 | Requirement (Self livestream, 24 Nov) | Bhav |
 |---|---|
-| Sign in or check out on a regular website through Agent Vault | instacart.com sign-in ([log](docs/proof/instacart-signin-2026-11-28.log)) |
+| Sign in or check out on a regular website through Agent Vault | keralaspicesonline.com: account opened with a vault-minted password, then a fresh-session sign-in ([log](docs/proof/keralaspices-2026-12-06.log)); earlier instacart.com ([log](docs/proof/instacart-signin-2026-11-28.log)) |
 | At least one x402 payment on Celo | two Buy lookups from the Agent Vault wallet ([1](https://celoscan.io/tx/0xc2f9f9c9bcdd1986c130174e5220df4ac5ea8dec57f27288e4c7bd98624698bf), [2](https://celoscan.io/tx/0x8fcb23fb4490a2046fe876f31be7270b0870b7140bac28e03d13fbaa9ccd1a54)) |
 | A spending limit, and the demo shows the agent hitting it | weekly budget refusal ([screenshot](docs/proof/agent-vault-weekly-budget-refusal.png)) |
-| The agent never sees the card number or password | only `av_login_…` tokens and a wallet handle reach the agent |
+| The agent never sees the card number or password | the keralaspicesonline.com password was minted in the vault and typed by the proxy; only `av_login_…` tokens and a wallet handle reach the agent |
 | ERC-8004 identity | household agent #10164 |
 | A public post with a demo clip and the repo | [docs/DEMO.md](docs/DEMO.md) (posted by the builder) |
 
@@ -288,7 +293,7 @@ src/mcp.mjs            MCP server: get_price, watch_price, my_watches, stop_watc
 src/prices/            live store search (Zepto, Blinkit, Instamart) and the price archive check
 src/vault.mjs          Agent Vault wallet payments
 src/household.mjs      the household agent's Buy lookups (open stores nearby)
-src/vault-instacart.mjs, src/vault-signin.mjs, src/vault-monday.mjs   Agent Vault sign-ins
+src/vault-keralaspices.mjs, src/vault-dailyfish.mjs, src/vault-instacart.mjs, src/vault-signin.mjs   Agent Vault sign-ins
 scripts/               two-agents demo, household agent run, ERC-8004 + Self registration, new users, live check
 test/                  58 tests (real libraries against signature-checking fakes, incl. an end-to-end MCP client)
 web/                   the website (Next.js)
