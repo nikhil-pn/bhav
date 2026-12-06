@@ -46,6 +46,7 @@ export const NETWORKS = {
  * @param {()=>Promise<object>} [o.reputation]  reads Bhav's ERC-8004 reputation summary (optional)
  * @param {object} [o.card]             extra agent-card fields: publicUrl, erc8004, selfAgentId, site, repo
  * @param {object} [o.savings]          output of scripts/savings.mjs (data/savings.json), served at /v1/savings
+ * @param {string[]} [o.teamHumans]     Self nullifier prefixes (12 chars) of the team, so stats split team activity from outside use
  * @param {()=>Date} [o.now]          clock (tests move it across midnight)
  */
 export function createApp(o) {
@@ -426,6 +427,15 @@ export function createApp(o) {
         humansByCountry: Object.fromEntries([...served.reduce((m, e) => (e.country ? m.set(e.country, (m.get(e.country) ?? new Set()).add(e.human)) : m), new Map())].map(([c, h]) => [c, h.size])),
         adultHumans: new Set(served.filter((e) => e.adult === true).map((e) => e.human)).size,
         usdcEarned: +(paidEv.reduce((s, e) => s + (e.usdc ?? Number(PRICE_ATOMIC) / 1e6), 0)).toFixed(6),
+        // Our own agents are a demo of the mechanism, not traction: count them apart from everyone else.
+        byWho: (() => {
+          const team = new Set(o.teamHumans || []);
+          const split = (list) => ({ team: list.filter((e) => team.has(e.human)).length, outside: list.filter((e) => !team.has(e.human)).length });
+          const out = served.filter((e) => !team.has(e.human));
+          return { answers: split(served), paid: split(paidEv), outsideHumans: new Set(out.map((e) => e.human)).size,
+            outsideUsdc: +(out.filter((e) => paidEv.includes(e)).reduce((s, e) => s + (e.usdc ?? Number(PRICE_ATOMIC) / 1e6), 0)).toFixed(6),
+            note: team.size ? 'team = the builder\'s own agents (one person, Self #211 and #212): a demo, not traction' : 'team not configured' };
+        })(),
       },
       settlements: paidEv.filter((e) => e.settlement?.tx).slice(-10).reverse().map((e) => ({ ts: e.ts, tx: e.settlement.tx, payer: e.settlement.payer, q: e.q })),
       recent: ev.filter((e) => e.kind !== 'demo' && (e.via ?? 'api') === 'api').slice(-15).reverse().map((e) => ({
