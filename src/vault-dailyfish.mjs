@@ -98,6 +98,67 @@ export async function setPassword(page, link, login, log = () => {}) {
   return { ok: true };
 }
 
+/**
+ * Checkout for the household: the cart holds `qty` packs of the curry cut; name, phone, email and the delivery address are
+ * filled from Agent Vault tokens (the agent never sees them); payment is cash on delivery. Without `place`, it stops before
+ * the order button. With `place`, it clicks "Place order" exactly once and confirms on the order-received page.
+ * @param {object} catalog  listTokens() output (identity + addresses), @param {string} addressLabel  e.g. "home"
+ */
+export async function checkout(page, catalog, { qty = 1, addressLabel = 'home', place = false, log = () => {} } = {}) {
+  const id = (catalog.identity || [])[0]?.tokens;
+  const addr = (catalog.addresses || []).find((a) => a.label === addressLabel)?.tokens;
+  if (!id?.first_name || !id?.phone_national || !id?.email) return { ok: false, step: 'identity_missing', message: 'Add name, email and phone under Identity in Agent Vault.' };
+  if (!addr?.street1 || !addr?.city || !addr?.zip) return { ok: false, step: 'address_missing', message: `Add a delivery address labelled "${addressLabel}" in Agent Vault.` };
+
+  // Empty the cart first so the total is exactly what we mean to buy.
+  await page.goto(DAILYFISH.cart, { waitUntil: 'domcontentloaded' });
+  for (let i = 0; i < 5 && (await page.locator('.cart_item a.remove').count().catch(() => 0)); i++) {
+    await page.locator('.cart_item a.remove').first().click(); await sleep(2500);
+  }
+  await page.goto(`https://dailyfish.in/?add-to-cart=${DAILYFISH.product.id}&quantity=${qty}`, { waitUntil: 'domcontentloaded' });
+  await sleep(2500);
+  await page.goto(DAILYFISH.checkout, { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#billing_first_name', { state: 'visible', timeout: 30000 });
+  await page.hint('order.total', { selector: '.order-total .woocommerce-Price-amount' }).catch(() => {});
+
+  // One address for billing and delivery.
+  if (await page.locator('#ship-to-different-address-checkbox:checked').count().catch(() => 0)) {
+    await page.click('#ship-to-different-address-checkbox'); await sleep(800);
+  }
+  await page.fill('#billing_first_name', id.first_name);
+  await page.fill('#billing_last_name', id.last_name || id.first_name);
+  await page.fill('#billing_address_1', addr.street1);
+  if (addr.street2 && (await page.locator('#billing_address_2').count())) await page.fill('#billing_address_2', addr.street2);
+  await page.fill('#billing_city', addr.city);
+  await page.fill('#billing_postcode', addr.zip);
+  await page.fill('#billing_phone', id.phone_national);
+  await page.fill('#billing_email', id.email);
+  log('billing_filled_from_vault');                          // Kerala is the store's default state
+  await sleep(3000);                                          // WooCommerce recalculates shipping after the PIN code
+
+  if (!(await page.locator('#payment_method_cod').count())) return { ok: false, step: 'no_cod', message: 'Cash on delivery is not offered for this cart/address.' };
+  await page.click('label[for="payment_method_cod"]').catch(() => page.click('#payment_method_cod'));
+  if (await page.locator('label[for="terms"]').count().catch(() => 0)) await page.click('label[for="terms"]');
+  log('ready_to_place', { qty, payment: 'cod' });
+  if (!place) return { ok: true, step: 'ready_to_place' };
+
+  await page.click('#place_order');                          // exactly once, never again
+  log('place_order_clicked');
+  for (let i = 0; i < 20; i++) {
+    await sleep(3000);
+    if (await page.locator('.woocommerce-order-received, .woocommerce-thankyou-order-received, .woocommerce-order-overview').count().catch(() => 0)) {
+      log('order_received');
+      return { ok: true, step: 'order_received' };
+    }
+    if (await page.locator('.woocommerce-error, .woocommerce-NoticeGroup-checkout .woocommerce-error').count().catch(() => 0)) {
+      log('checkout_error');
+      return { ok: false, step: 'checkout_error', message: 'The store refused the order (see the live page).' };
+    }
+  }
+  log('order_unconfirmed');
+  return { ok: false, step: 'order_unconfirmed', message: 'No confirmation page; check the order email before trying again. Never place twice.' };
+}
+
 /** Signed-in marker: the account navigation / logout link (never recordOutcome here). */
 export async function isSignedIn(page) {
   await page.goto(DAILYFISH.account, { waitUntil: 'domcontentloaded' });
