@@ -50,7 +50,37 @@ export function createBuyerFetch(o) {
   client.setSpendControls({ maxAmountPerPayment: `$${Number(cap) / 1e6}`, allowedAssets: [{ network: caip, asset, maxAmountPerPayment: cap }] });
   client.registerPolicy((_v, reqs) => reqs.filter((r) => r.network === caip && getAddress(r.asset) === asset));
   client.register('eip155:*', new ExactEvmScheme(account, { rpcUrl: o.rpcUrl ?? RPC[net] }));
-  return { fetch: wrapFetchWithPayment(signedFetch, client), address: account.address, token };
+
+  // 3. Know your seller: identity decides who gets PAID too. Before signing any payment, check on chain that the
+  // payee is a Self-verified agent with a fresh proof; otherwise refuse and pay nothing. (o.checkPayee: false skips it.)
+  const checked = new Map();
+  if (o.checkPayee !== false) {
+    client.onBeforePaymentCreation(async ({ selectedRequirements }) => {
+      const payTo = getAddress(selectedRequirements.payTo);
+      if (!checked.has(payTo)) checked.set(payTo, await payeeIsHumanBacked(payTo, o.registryRpc ?? o.rpcUrl ?? RPC.mainnet).catch((e) => ({ ok: false, reason: `registry unreachable: ${e.shortMessage || e.message}` })));
+      const c = checked.get(payTo);
+      if (!c.ok) return { abort: true, reason: `payee ${payTo} is not a human-backed agent (${c.reason})` };
+    });
+  }
+  return { fetch: wrapFetchWithPayment(signedFetch, client), address: account.address, token, payeeChecks: checked };
+}
+
+const SELF_REGISTRY = '0xaC3DF9ABf80d0F5c020C06B04Cced27763355944';
+/** Is this address a Self Agent ID agent with a human proof that is still fresh? (Celo mainnet registry, read-only) */
+export async function payeeIsHumanBacked(address, rpcUrl = RPC.mainnet) {
+  const { createPublicClient, http, parseAbi, pad } = await import('viem');
+  const c = createPublicClient({ transport: http(rpcUrl) });
+  const abi = parseAbi([
+    'function getAgentId(bytes32 agentKey) view returns (uint256)',
+    'function isVerifiedAgent(bytes32 agentKey) view returns (bool)',
+    'function isProofFresh(uint256 agentId) view returns (bool)',
+  ]);
+  const key = pad(address, { size: 32 });
+  const agentId = await c.readContract({ address: SELF_REGISTRY, abi, functionName: 'getAgentId', args: [key] });
+  if (agentId === 0n) return { ok: false, reason: 'no Self Agent ID' };
+  if (!(await c.readContract({ address: SELF_REGISTRY, abi, functionName: 'isVerifiedAgent', args: [key] }))) return { ok: false, reason: 'not verified' };
+  if (!(await c.readContract({ address: SELF_REGISTRY, abi, functionName: 'isProofFresh', args: [agentId] }))) return { ok: false, reason: 'proof expired' };
+  return { ok: true, agentId: agentId.toString() };
 }
 
 /** Which stablecoin to pay with: the first of USDC, USD₮ that holds at least `need` base units (default $0.01). */
