@@ -21,7 +21,7 @@ Only agents with a real, unique human behind them get an answer. And the househo
 
 [![Bhav demo video: bots get refused, humans' agents get the price](docs/images/video-thumb.jpg)](https://youtu.be/TivL0FYLznk)
 
-*Presented by Hina Hanan. Everything in it runs on Celo mainnet: [watch on YouTube](https://youtu.be/TivL0FYLznk).*
+*Presented by Hina Hanan (product, ideation and design). Everything in it runs on Celo mainnet: [watch on YouTube](https://youtu.be/TivL0FYLznk).*
 
 ![The Bhav site: "Know the bhav."](docs/images/hero.jpg)
 
@@ -329,6 +329,7 @@ docs/                  join guide, demo script, requirements map, proof
 
 - **Built during the hackathon.** The repository's first commit is from 21 November 2026 and there is no earlier history. The price archive Bhav compares against is data collected by our own tracker from July 2026; all code here is new.
 - **Tracks:** Self Agent ID (Verified Agent Payments), Agent Vault (Online & Onchain Checkouts).
+- **Team:** **Nikhil P N** (builder: code, contracts, onchain setup) and **Hina Hanan** (product and ideation, design, and presenter of the [demo video](https://youtu.be/TivL0FYLznk)).
 - **Written with AI assistance:** the code, tests and docs were written by Claude Code (Anthropic) working with Nikhil P N, who chose what to build and did every human step (Self proof, approvals, captchas). Details in [AI_USAGE.md](AI_USAGE.md).
 - **Libraries:** `@selfxyz/agent-sdk`, `@x402/express`, `@x402/fetch`, `@x402/evm`, `@agentvault/playwright`, `@celo/attribution-tags`, `@modelcontextprotocol/sdk`, `viem`, `express`, `playwright-core`; website: Next.js, React, Tailwind.
 - **External services:** Self registry (Celo), Celo x402 facilitator, Agent Vault, Buy (usebuy.ai), Zepto, Blinkit and Instamart (public search pages).
