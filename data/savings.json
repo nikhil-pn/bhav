@@ -1,0 +1,128 @@
+{
+  "source": "Bhav price archive (our own tracker of Zepto, Blinkit, Instamart in Kochi)",
+  "rows": 620588,
+  "from": "2026-07-16T23:03:52.910Z",
+  "to": "2026-11-10T14:38:52.219Z",
+  "method": "Per hour, each store's cheapest in-stock offer per kg / per egg; hours with ≥2 stores. Across brands; delivery fees and coupons excluded.",
+  "items": {
+    "chicken curry cut": {
+      "unit": "₹/kg",
+      "hoursCompared": 2626,
+      "medianCheapest": 284,
+      "medianDearestStoreBest": 330,
+      "medianTypical": 305.5,
+      "medianGapPct": 17.13,
+      "p10Cheapest": 250,
+      "medianBestByStore": {
+        "zepto": 284,
+        "blinkit": 295,
+        "instamart": 310
+      },
+      "cheapestStoreShare": {
+        "zepto": 60.85,
+        "blinkit": 26.66,
+        "instamart": 12.49
+      },
+      "bestIstHours": [
+        {
+          "hour": "16:30–17:30 IST",
+          "medianCheapest": 273
+        },
+        {
+          "hour": "18:30–19:30 IST",
+          "medianCheapest": 277.5
+        },
+        {
+          "hour": "15:30–16:30 IST",
+          "medianCheapest": 281
+        }
+      ],
+      "worstIstHour": {
+        "hour": "23:30–00:30 IST",
+        "medianCheapest": 287
+      }
+    },
+    "chicken breast": {
+      "unit": "₹/kg",
+      "hoursCompared": 2000,
+      "medianCheapest": 448,
+      "medianDearestStoreBest": 553,
+      "medianTypical": 500.5,
+      "medianGapPct": 12.01,
+      "p10Cheapest": 410,
+      "medianBestByStore": {
+        "zepto": 448,
+        "instamart": 516
+      },
+      "cheapestStoreShare": {
+        "zepto": 81.75,
+        "instamart": 18.25
+      },
+      "bestIstHours": [
+        {
+          "hour": "05:30–06:30 IST",
+          "medianCheapest": 448
+        },
+        {
+          "hour": "06:30–07:30 IST",
+          "medianCheapest": 448
+        },
+        {
+          "hour": "07:30–08:30 IST",
+          "medianCheapest": 448
+        }
+      ],
+      "worstIstHour": {
+        "hour": "04:30–05:30 IST",
+        "medianCheapest": 448
+      }
+    },
+    "eggs": {
+      "unit": "₹/egg",
+      "hoursCompared": 2285,
+      "medianCheapest": 8.13,
+      "medianDearestStoreBest": 8.58,
+      "medianTypical": 8.29,
+      "medianGapPct": 4.35,
+      "p10Cheapest": 7.67,
+      "medianBestByStore": {
+        "blinkit": 9.23,
+        "instamart": 8.27,
+        "zepto": 8.13
+      },
+      "cheapestStoreShare": {
+        "zepto": 62.12,
+        "instamart": 37.88
+      },
+      "bestIstHours": [
+        {
+          "hour": "05:30–06:30 IST",
+          "medianCheapest": 8.13
+        },
+        {
+          "hour": "06:30–07:30 IST",
+          "medianCheapest": 8.13
+        },
+        {
+          "hour": "07:30–08:30 IST",
+          "medianCheapest": 8.13
+        }
+      ],
+      "worstIstHour": {
+        "hour": "04:30–05:30 IST",
+        "medianCheapest": 8.13
+      }
+    }
+  },
+  "weeklyBasket": {
+    "contents": "2 kg chicken curry cut + 30 eggs",
+    "costAtCheapest": 811.9,
+    "costAtTypicalApp": 859.7,
+    "costAtDearestApp": 917.4,
+    "savedVsTypicalApp": 47.8,
+    "savedVsDearestApp": 105.5,
+    "savedPerYearVsTypicalApp": 2486,
+    "savedPerYearVsDearestApp": 5486
+  },
+  "generatedAt": "2026-12-06T13:21:23.592Z"
+}
