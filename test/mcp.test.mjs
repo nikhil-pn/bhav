@@ -14,10 +14,12 @@ async function connect() {
   return client;
 }
 
-test('an MCP agent sees the two Bhav tools with clear descriptions', async () => {
+test('an MCP agent sees the Bhav tools with clear descriptions', async () => {
   const c = await connect();
   const { tools } = await c.listTools();
-  assert.deepEqual(tools.map((t) => t.name).sort(), ['get_price', 'my_agent']);
+  assert.deepEqual(tools.map((t) => t.name).sort(), ['get_price', 'my_agent', 'my_watches', 'rate_bhav', 'stop_watch', 'watch_price']);
+  assert.deepEqual(tools.find((t) => t.name === 'watch_price').inputSchema.required.sort(), ['below', 'item']);
+  assert.deepEqual(tools.find((t) => t.name === 'rate_bhav').inputSchema.required, ['score']);
   const gp = tools.find((t) => t.name === 'get_price');
   assert.match(gp.description, /Zepto, Blinkit and Instamart/);
   assert.deepEqual(gp.inputSchema.required, ['item']);
