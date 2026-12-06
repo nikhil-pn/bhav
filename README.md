@@ -37,7 +37,7 @@ Only agents with a real, unique human behind them get an answer. And the househo
 - **Buy only below your price.** "Tell me when eggs are ₹8 each or less": an agent sets a price watch for one answer, Bhav checks the three stores every 30 minutes for a week, and every agent of that person sees the hit.
 - **The household agent's hands: [Agent Vault](https://agentvault.io).** It signs in to a store without ever seeing the password, pays for services from a capped wallet, and is refused when it hits the weekly budget its owner set.
 - **Any AI assistant can use it.** An MCP server gives Claude, Cursor or any MCP agent six tools (price, watch, watches, stop, my allowance, rate Bhav on ERC-8004), and a public [agent card](https://devbox.tail84790b.ts.net/.well-known/agent-card.json) tells other agents what Bhav sells and how to pay.
-- **Built and checked in public.** 53 tests run the real Self verifier, x402 libraries and MCP client; a live check confirms every settlement on Celo; every claim below has a link.
+- **Built and checked in public.** 58 Node tests run the real Self verifier, x402 libraries and MCP client, and 33 Foundry tests run BhavWatch against live Celo; a live check confirms every settlement on Celo; every claim below has a link.
 
 Built during Celo's *Agents Open for Business* hackathon (from 21 Nov 2026). See [Hackathon notes](#hackathon-notes).
 
@@ -181,7 +181,8 @@ node scripts/household.mjs "chicken curry cut"
 
 ### 6. Run it locally
 ```bash
-npm ci && npm test        # 53 tests, no network, no keys, no money
+npm ci && npm test        # 58 tests, no network, no keys, no money
+npm run contracts:test    # 33 Foundry tests (13 on a fork of live Celo) + 2 Node tests of the EIP-712 signer
 npm run judge             # 13 read-only PASS/FAIL checks of every claim: gate, Self registry (sameHuman), ERC-8004, settlements
 npm run test:live         # read-only check of the live mainnet API; confirms each settlement on Celo
 npm start                 # the service starts without secrets: gate, free answers, stats and 402 terms work
@@ -288,7 +289,7 @@ src/vault.mjs          Agent Vault wallet payments
 src/household.mjs      the household agent's Buy lookups (open stores nearby)
 src/vault-instacart.mjs, src/vault-signin.mjs, src/vault-monday.mjs   Agent Vault sign-ins
 scripts/               two-agents demo, household agent run, ERC-8004 + Self registration, new users, live check
-test/                  53 tests (real libraries against signature-checking fakes, incl. an end-to-end MCP client)
+test/                  58 tests (real libraries against signature-checking fakes, incl. an end-to-end MCP client)
 web/                   the website (Next.js)
 docs/                  join guide, demo script, requirements map, proof
 ```
