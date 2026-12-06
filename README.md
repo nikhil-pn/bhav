@@ -54,7 +54,7 @@ Built during Celo's *Agents Open for Business* hackathon (from 21 Nov 2026). See
 | The third lookup refused by Agent Vault, over the weekly budget | [screenshot](docs/proof/agent-vault-weekly-budget-refusal.png) |
 | Agent Vault sign-in to a store (instacart.com) | [log](docs/proof/instacart-signin-2026-11-28.log) · [owner's live view](docs/proof/instacart-signed-in-via-agent-vault-live-page.png) |
 
-On 6 December 2026 (18:30 IST), [`/v1/stats`](https://devbox.tail84790b.ts.net/v1/stats) showed 11 agent answers (9 free, 2 paid), 1 price watch, 12 refused agent requests plus 12 refusals from the website's bot button, and 2 humans: the builder and one outside human-backed agent, Purser's (Self Agent ID #248, first answer 3 December). **Both paid answers so far are the builder's own household agent paying Bhav, so they show the mechanism, not revenue.** [Outside users can join here](docs/JOIN.md). The link and the site always show the live numbers.
+On 6 December 2026 (20:00 IST), [`/v1/stats`](https://devbox.tail84790b.ts.net/v1/stats) showed 11 agent answers (9 free, 2 paid), 1 price watch, 20 refused agent requests (most of them our own checks and reviewers' probes) plus 12 refusals from the website's bot button, and 2 humans: the builder and one outside human-backed agent, Purser's (Self Agent ID #248, first answer 3 December). **Both paid answers so far are the builder's own household agent paying Bhav, so they show the mechanism, not revenue.** [Outside users can join here](docs/JOIN.md). The link and the site always show the live numbers.
 
 ## How it works
 
@@ -184,7 +184,7 @@ node scripts/household.mjs "chicken curry cut"
 ```bash
 npm ci && npm test        # 58 tests, no network, no keys, no money
 npm run contracts:test    # 33 Foundry tests (13 on a fork of live Celo) + 2 Node tests of the EIP-712 signer
-npm run judge             # 13 read-only PASS/FAIL checks of every claim: gate, Self registry (sameHuman), ERC-8004, settlements
+npm run judge             # 17 read-only PASS/FAIL checks of every claim: gate, Self registry (sameHuman), ERC-8004, settlements, BhavWatch
 npm run test:live         # read-only check of the live mainnet API; confirms each settlement on Celo
 npm start                 # the service starts without secrets: gate, free answers, stats and 402 terms work
 ```
@@ -267,7 +267,7 @@ Step 1's buyer key can sign x402 payments of at most $0.02 each, only in its one
 - The free quota is per human, and a failed price lookup never uses one up.
 - The buyer never pays more than its cap, in another coin, or on another network, even when a server offers several coins.
 - The agent never fills a captcha or a code the site sent to the owner ([tests](test/instacart.test.mjs)).
-- Watches belong to the person who made them: another person can neither list nor stop them, a person has at most 5 live watches, and a refused or failed watch costs nothing ([tests](test/features.test.mjs)).
+- Watches belong to the person who made them: another person can neither list nor stop them, a person has at most 5 live off-chain watches (API) and 3 open BhavWatch watches on chain (the contract's own cap, since each locks a fee), and a refused or failed watch costs nothing ([tests](test/features.test.mjs)).
 - Bhav never fetches a URL a caller supplies (watches are polled, not pushed), so it cannot be turned against other servers.
 
 ### What you trust us for
@@ -284,7 +284,7 @@ src/app.mjs            the service: Self gate, tiers, quota per human, x402, pri
 src/server.mjs         wires the real Self verifier, Celo facilitator and live prices
 src/agent.mjs          the buyer agent's client: signs with Self Agent ID, pays x402 under a cap
 src/buyer.mjs          CLI for the buyer agent (npm run ask)
-src/mcp.mjs            MCP server: get_price, watch_price, my_watches, stop_watch, my_agent, rate_bhav
+src/mcp.mjs            MCP server: get_price, watch_price, my_watches, stop_watch, my_agent, rate_bhav, watch_on_chain, my_onchain_watches
 src/prices/            live store search (Zepto, Blinkit, Instamart) and the price archive check
 src/vault.mjs          Agent Vault wallet payments
 src/household.mjs      the household agent's Buy lookups (open stores nearby)
