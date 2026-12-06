@@ -1,2 +1,7 @@
 {"ts":"2026-12-06T13:31:18.842Z","site":"dailyfish.in","stage":"inspect","step":"cart","items":1}
 {"ts":"2026-12-06T13:31:32.457Z","site":"dailyfish.in","stage":"inspect","step":"inspected","items":1,"methods":["cod","razorpay"]}
+{"ts":"2026-12-06T13:32:06.466Z","site":"dailyfish.in","stage":"signup","step":"signup_requested","status":"pending"}
+{"ts":"2026-12-06T13:47:06.468Z","site":"dailyfish.in","stage":"signup","step":"error","code":"approval_timeout","message":"awaitSignupApproval: timed out after 900s waiting for the account owner to decide."}
+{"ts":"2026-12-06T14:12:50.523Z","site":"dailyfish.in","stage":"signup","step":"signup_requested","status":"pending"}
+{"ts":"2026-12-06T14:27:50.523Z","site":"dailyfish.in","stage":"signup","step":"error","code":"approval_timeout","message":"awaitSignupApproval: timed out after 900s waiting for the account owner to decide."}
+{"ts":"2026-12-06T14:28:46.313Z","site":"dailyfish.in","stage":"signup","step":"signup_resumed"}
