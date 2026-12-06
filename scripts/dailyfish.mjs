@@ -4,11 +4,12 @@
 //   node scripts/dailyfish.mjs signup               vault login (owner approves) → register → set-password link from
 //                                                   the owner's inbox (BHAV_MAIL_LINK_CMD) → sign in
 //   node scripts/dailyfish.mjs signin               sign in with the vault login and confirm
+//   node scripts/dailyfish.mjs checkout [--qty 1] [--address home] [--place]   vault-filled checkout, cash on delivery
 //
 // Env: AGENTVAULT_API_KEY (or SELF_AGENT_PAY_API_KEY), BHAV_OWNER_EMAIL (signup), BHAV_MAIL_LINK_CMD (prints the link).
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, mkdirSync } from 'node:fs';
-import { DAILYFISH, openBrowser, inspectCheckout, requestDailyfishLogin, dailyfishLogin, register, setPassword, signIn, isSignedIn } from '../src/vault-dailyfish.mjs';
+import { DAILYFISH, openBrowser, inspectCheckout, requestDailyfishLogin, dailyfishLogin, register, setPassword, signIn, isSignedIn, checkout } from '../src/vault-dailyfish.mjs';
 
 const [stage = 'inspect', ...rest] = process.argv.slice(2);
 const opt = (n, d) => (rest.includes(n) ? rest[rest.indexOf(n) + 1] : d);
@@ -50,6 +51,16 @@ try {
     if (!login) throw new Error('no dailyfish.in login in Agent Vault yet: run signup first');
     const si = await signIn(page, login, log);
     log('done', { signedIn: si.ok, confirmed: si.ok ? await isSignedIn(page) : false });
+  } else if (stage === 'checkout') {
+    // node scripts/dailyfish.mjs checkout [--qty 1] [--address home] [--place]
+    const { listTokens } = await import('@agentvault/playwright');
+    const login = await dailyfishLogin();
+    if (!login) throw new Error('no dailyfish.in login in Agent Vault yet: run signup first');
+    const si = await signIn(page, login, log);
+    if (!si.ok) throw new Error(si.step);
+    const catalog = await listTokens({ url: DAILYFISH.checkout });
+    const r = await checkout(page, catalog, { qty: Number(opt('--qty', 1)), addressLabel: opt('--address', 'home'), place: rest.includes('--place'), log });
+    log('done', r);
   } else {
     throw new Error(`unknown stage ${stage}`);
   }
