@@ -1,0 +1,25 @@
+[profile.default]
+src = "src"
+test = "test"
+script = "script"
+out = "out"
+cache_path = "cache"
+libs = ["lib"]
+solc_version = "0.8.28"
+evm_version = "cancun"
+optimizer = true
+optimizer_runs = 200
+bytecode_hash = "ipfs"
+remappings = [
+  "@openzeppelin/contracts/=lib/openzeppelin-contracts/contracts/",
+  "forge-std/=lib/forge-std/src/",
+]
+
+[fmt]
+line_length = 110
+
+[lint]
+# Reviewed once (forge lint src): block.timestamp comparisons are the design (expiry windows), the strict
+# balance-delta check is the fee-on-transfer guard, and uint40(block.timestamp) cannot truncate before year
+# 36812. Keep build output quiet.
+lint_on_build = false
