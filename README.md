@@ -37,7 +37,7 @@ Only agents with a real, unique human behind them get an answer. And the househo
 - **Buy only below your price.** "Tell me when eggs are ₹8 each or less": an agent sets a price watch for one answer, Bhav checks the three stores every 30 minutes for a week, and every agent of that person sees the hit.
 - **The household agent's hands: [Agent Vault](https://agentvault.io).** It signs in to a store without ever seeing the password, pays for services from a capped wallet, and is refused when it hits the weekly budget its owner set.
 - **Any AI assistant can use it.** An MCP server gives Claude, Cursor or any MCP agent eight tools (price, watch, watches, stop, my allowance, rate Bhav on ERC-8004, and a no-hit-no-fee watch on chain), and a public [agent card](https://devbox.tail84790b.ts.net/.well-known/agent-card.json) tells other agents what Bhav sells and how to pay.
-- **Built and checked in public.** 58 Node tests run the real Self verifier, x402 libraries and MCP client, and 33 Foundry tests run BhavWatch against live Celo; a live check confirms every settlement on Celo; every claim below has a link.
+- **Built and checked in public.** 61 Node tests run the real Self verifier, x402 libraries and MCP client, and 33 Foundry tests run BhavWatch against live Celo; a live check confirms every settlement on Celo; every claim below has a link.
 
 Built during Celo's *Agents Open for Business* hackathon (from 21 Nov 2026). See [Hackathon notes](#hackathon-notes).
 
@@ -188,7 +188,7 @@ Stores tried and why they are not used: instacart.com (signed in 28 Nov, but US-
 
 ### 6. Run it locally
 ```bash
-npm ci && npm test        # 58 tests, no network, no keys, no money
+npm ci && npm test        # 61 tests, no network, no keys, no money
 npm run contracts:test    # 33 Foundry tests (13 on a fork of live Celo) + 2 Node tests of the EIP-712 signer
 npm run judge             # 18 read-only PASS/FAIL checks of every claim: gate, Self registry (sameHuman), ERC-8004, settlements, BhavWatch
 npm run test:live         # read-only check of the live mainnet API; confirms each settlement on Celo
@@ -247,7 +247,7 @@ No app is always cheapest, so checking one app is a guess. A weekly basket of 2 
 
 **Who uses it.** Besides our own household agent, **[Purser](https://github.com/Spagero763/purser)**, another team's agent in this hackathon, is a Self-verified buyer (Self Agent ID **#248**, ERC-8004 #10221). Its [Loops project page](https://www.loops.house/explore-projects/purser-34a45) says: *"Purser's own agent is Self-verified (agent #248), so sellers that only serve verified buyers, like PrimeSentinel and Bhav, sell to it."* It got its first Bhav answer on 3 Dec 2026 (`/v1/stats`). That answer was free. Two people outside the team then each set up their own agent with [docs/JOIN.md](docs/JOIN.md), verified it with Self (Aadhaar), used their free answers and paid Bhav one cent in USDC on Celo mainnet:
 
-| Who | Self Agent ID | Paid answer (7 Dec 2026) | What they use it for |
+| Who | Self Agent ID | Paid answer (6–7 Dec 2026) | What they use it for |
 |---|---|---|---|
 | Bubu | #282 | "eggs 30" → ₹8.47 an egg on Blinkit, lowest on record · [tx](https://celoscan.io/tx/0x32e093d91ddf40d68896d458b12286f80cab0da98f66c5e405fa4abd0d9792ed) | "checking egg and chicken prices before ordering groceries for the week" |
 | Gopu Prasad | #283 | "eggs 30" → ₹8.47 an egg on Blinkit · [tx](https://celoscan.io/tx/0x481d30850932cee8d3022fd18f28e9c04ea7f31662fc99fa8e3054cac41bb5ae) | "comparing chicken and vegetable prices across Blinkit and Zepto before ordering" |
@@ -304,7 +304,7 @@ src/vault.mjs          Agent Vault wallet payments
 src/household.mjs      the household agent's Buy lookups (open stores nearby)
 src/vault-keralaspices.mjs, src/vault-dailyfish.mjs, src/vault-instacart.mjs, src/vault-signin.mjs   Agent Vault sign-ins
 scripts/               two-agents demo, household agent run, ERC-8004 + Self registration, new users, live check
-test/                  58 tests (real libraries against signature-checking fakes, incl. an end-to-end MCP client)
+test/                  61 tests (real libraries against signature-checking fakes, incl. an end-to-end MCP client)
 web/                   the website (Next.js)
 docs/                  join guide, demo script, requirements map, proof
 ```

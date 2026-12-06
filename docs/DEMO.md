@@ -56,7 +56,7 @@ then the verified source on Sourcify. Optional: Claude calling `watch_price`.
 3. The third lookup → **refused: over the weekly limit** ($0.10/week), card paused (Agent Vault Activity page).
 
 ## 8 · 2:19 Proof and close
-**Show:** `/v1/stats`, the README proof table, `npm test` (58 passing) and `forge test` (33), ERC-8004 #10088 and Self #211, then the end card
+**Show:** `/v1/stats`, the README proof table, `npm test` (61 passing) and `forge test` (33), ERC-8004 #10088 and Self #211, then the end card
 (site + repo). **Say:** "…another team's agent already uses it. That is Bhav: the grocery price, from one agent to another."
 
 ## Before recording
