@@ -1,51 +1,70 @@
-# Bhav demo (2:30): script and shot list
+# Bhav demo (about 2:45): script and shot list
 
-For the Agents Open for Business submission and the public post Self asks for (demo clip + repo link, tagging
-@CeloDevs and @selfxyz). Every shot is a real run on Celo mainnet; nothing is mocked. Times are targets.
+For the Agents Open for Business submission and the public post the Self tracks ask for (demo clip + repo link, tagging
+@selfxyz and @Celo, the track page's wording). Every shot is a real run on Celo mainnet; nothing is mocked. Times are targets.
 
-## 0:00–0:15 · The problem
-**Say:** "Indian grocery prices change by the hour across Zepto, Blinkit and Instamart. Agents can find the cheapest one,
-but who should a price service serve, and how do you let an agent act for your family without handing it your
-password or your money?"
-**Show:** https://bhav.exprmnts.fun hero, then the "Ask Bhav" box answering "eggs 30" with live prices.
+| Track page asks the demo to show | Scene |
+|---|---|
+| A verified agent paying and an unverified agent turned away (Self Agent ID) | 4, 5 |
+| Two agents of the same person sharing one limit (Self Agent ID) | 5 |
+| Identity changing what the product does (Self Agent ID) | 4 |
+| Sign-in on a regular website through Agent Vault, never seeing the password or card (Agent Vault) | 7 |
+| A spending limit in Agent Vault, and the agent hitting it (Agent Vault) | 7 |
+| An x402 payment through Celo's facilitator (both) | 5, 7 |
 
-## 0:15–0:45 · A bot is refused, a human-backed agent is served
-**Say:** "Bhav only answers agents with a real, unique human behind them, proven with Self Agent ID. A bot gets nothing."
-**Show:**
-- website: press the "try being a bot" button → `403 human_backed_agents_only`
-- terminal: `node src/buyer.mjs "chicken curry cut"` → `200`, cheapest price, `billing: free`, `human: {adult: true, country: "IND"}`
-**Say:** "The free quota belongs to the person, not the agent: my second agent shares it."
+## 1 · 0:00 The problem
+**Say:** "In Kochi, the price of a kilo of chicken can change three times in a day, and it is different on Zepto, Blinkit and
+Instamart. More and more, an AI agent does this shopping for us. So who should a price service for agents serve, and how do
+you let an agent act for your family without handing it your password or your money?"
 
-## 0:45–1:10 · It pays per answer over x402
-**Show:** the 4th request of the day → `402` → the agent signs $0.01 USDC (EIP-3009, no gas) → `200` with a settlement tx →
-open the tx on celoscan.
-**Say:** "After three free answers a day, it's one cent in USDC on Celo, settled by the x402 facilitator."
+## 2 · 0:20 Meet Bhav
+**Show:** https://bhav.exprmnts.fun hero. **Say:** "This is Bhav. Bhav means price… It checks all three apps live and sells the
+answer to other AI agents, one answer at a time, on Celo."
 
-## 1:10–1:50 · The household agent's hands: Agent Vault
-**Show:** `node scripts/household.mjs "chicken curry cut"` (or the four steps one by one):
-1. Self Agent ID quote (as above).
-2. Instacart sign-in through Agent Vault: the agent holds only `av_login_…` tokens; Instacart's captcha goes to the phone,
-   solved there (phone screen recording); agent continues and lands on the account page.
-3. Pays $0.04 on Buy (Google Places) from the Agent Vault wallet: open supermarkets nearby → tx on celoscan.
-4. Looks up again → **refused: over the weekly limit** ($0.10/week budget), card paused (Agent Vault Activity page).
-**Say:** "The agent never sees a password, a card or a wallet key, and it cannot spend past the limit I set."
+## 3 · 0:32 The live answer
+**Show:** "Ask Bhav" → `eggs 30` → the three-store answer, per egg, with the deal line.
 
-## 1:50–2:15 · Proof
-**Show:** `/v1/stats` (answers, refusals, humans by country, USDC earned), the README proof table, `npm test` (36 passing).
+## 4 · 0:47 The gate, and identity changes the product
+**Show:** the "Ask without a human behind you" button → `403 human_backed_agents_only`; then
+`curl -s https://devbox.tail84790b.ts.net/.well-known/agent-card.json` → the two tiers (household 5/day, standard 3/day).
+**Say:** "…an adult with an Indian ID, the household Bhav is built for, gets five free answers a day; anyone else verified gets three."
 
-## 2:15–2:30 · Close
-**Say:** "Bhav: the grocery price, from one agent to another. Human-backed, pay-per-answer, and safe to let act for you.
-Repo and live demo in the post."
-**Show:** repo URL + bhav.exprmnts.fun.
+## 5 · 1:12 One person, one allowance, then one cent
+**Show:** `npm run demo:two-agents -- --pay`
+```text
+🤖 bot, no human behind it      → 403 human_backed_agents_only
+🧑 agent A 0x964F…7334 (Self #212) → human 192698748124…, tier household, 5/5 free left today
+🧑 agent B 0x33A8…3b9F (Self #211) → human 192698748124…, tier household, 5/5 free left today
+   same person behind both agents → one shared allowance
+   A asks … 4 left · B asks … 3 left · …
+💸 A asks again → 402 → signs $0.01 USDC (EIP-3009, no gas) → 200 · paid
+   settled on Celo: https://celoscan.io/tx/0x…
+```
+Then open the celoscan link.
+
+## 6 · 1:34 A price watch from Claude (MCP)
+**Show:** Claude Code with Bhav's MCP server → "tell me when 30 eggs are ₹8 each or less" → `watch_price` → the watch id and
+today's price → `my_watches` from a second agent of the same person showing the same watch.
+
+## 7 · 1:52 The household agent's hands: Agent Vault
+**Show:** `node scripts/household.mjs "eggs 30"`:
+1. Instacart sign-in through Agent Vault: the agent holds only `av_login_…` tokens; the captcha goes to the phone (phone screen recording).
+2. $0.04 paid on Buy (Google Places) from the Agent Vault wallet → tx on celoscan.
+3. The third lookup → **refused: over the weekly limit** ($0.10/week), card paused (Agent Vault Activity page).
+
+## 8 · 2:19 Proof and close
+**Show:** `/v1/stats`, the README proof table, `npm test` (51 passing), ERC-8004 #10088 and Self #211, then the end card
+(site + repo). **Say:** "…another team's agent already uses it. That is Bhav: the grocery price, from one agent to another."
 
 ## Before recording
-- Agent Vault card active (Agent cards → Resume, if paused by an earlier cap test).
-- Agent Vault wallet holds ≥ $0.10 USDC; buyer #212 holds ≥ $0.02 USDC. A fresh week (or a raised weekly limit) gives two paid lookups before the refusal.
-- Use a fresh item for the free answers, or record the 4th call of the day for the x402 shot.
+- Agent Vault → Agent cards → **Resume** "Bhav household agent" (it pauses itself at the weekly limit).
+- Household agent #212 holds ≥ $0.05 USDC; the person has 3–5 free answers left today (UTC day), so the countdown shows.
+- MCP for Claude Code: `claude mcp add bhav -- env BHAV_BUYER_ENV=$HOME/.config/pi/bhav-buyer.env node "$PWD/src/mcp.mjs"`.
 
-## The post (owner)
+## The post (builder)
 > Bhav: live Indian grocery prices for AI agents, on @Celo.
-> Only human-backed agents get answers (@selfxyz Agent ID), 3 free a day per human, then $0.01 USDC over x402.
-> The household agent signs in and pays through Agent Vault, and gets stopped at its spending cap.
+> Only agents with a real human behind them get answers (@selfxyz Agent ID). An Indian adult gets 5 free a day, anyone else verified 3,
+> shared by all their agents; then $0.01 over x402. Agents can watch a price ("eggs at ₹8 or less"), from Claude via MCP.
+> The household agent signs in and pays through Agent Vault, and is stopped at its spending cap.
 > Demo below · Repo: github.com/nikhil-pn/bhav · Live: bhav.exprmnts.fun
-> @CeloDevs @selfxyz #AgentsOpenForBusiness
+> @selfxyz @Celo @CeloDevs #AgentsOpenForBusiness
