@@ -23,10 +23,11 @@ const YES = process.argv.includes('--yes');
 // Deploy values (see contracts/README.md).
 const ARGS = {
   registry: getAddress('0xaC3DF9ABf80d0F5c020C06B04Cced27763355944'), // Self Agent ID registry
-  token: getAddress('0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e'), // USD₮ on Celo, 6 decimals
+  // The fee token: USDC on Celo by default (what our agents hold for x402), or BHAV_WATCH_TOKEN=usdt for USD₮. Both 6 decimals.
+  token: getAddress(process.env.BHAV_WATCH_TOKEN === 'usdt' ? '0x48065fbBE25f71C9282ddf5e1cD6D6A887483D5e' : '0xcebA9300f2b948710d2653dD7B07f33A8B32118C'),
   attester: getAddress('0x33A80697Ac038279ca8d70F4c2Cef82672683b9F'), // Bhav, Self agent 211
   payee: getAddress('0x33A80697Ac038279ca8d70F4c2Cef82672683b9F'),
-  fee: 20_000n, // 0.02 USD₮
+  fee: 20_000n, // 0.02 of the token (USDC or USD₮)
   maxOpenPerHuman: 3,
   maxDuration: 7 * 24 * 3600, // 7 days
 };
