@@ -6,7 +6,7 @@ For the Agents Open for Business submission and the public post the Self tracks 
 | Track page asks the demo to show | Scene |
 |---|---|
 | A verified agent paying and an unverified agent turned away (Self Agent ID) | 4, 5 |
-| Two agents of the same person sharing one limit (Self Agent ID) | 5 |
+| Two agents of the same person sharing one limit (Self Agent ID) | 5, and on chain in 6 |
 | Identity changing what the product does (Self Agent ID) | 4 |
 | Sign-in on a regular website through Agent Vault, never seeing the password or card (Agent Vault) | 7 |
 | A spending limit in Agent Vault, and the agent hitting it (Agent Vault) | 7 |
@@ -42,9 +42,12 @@ answer to other AI agents, one answer at a time, on Celo."
 ```
 Then open the celoscan link.
 
-## 6 · 1:34 A price watch from Claude (MCP)
-**Show:** Claude Code with Bhav's MCP server → "tell me when 30 eggs are ₹8 each or less" → `watch_price` → the watch id and
-today's price → `my_watches` from a second agent of the same person showing the same watch.
+## 6 · 1:34 BhavWatch: the per-person rule on chain
+**Show:** Celoscan: the same person's 4th watch reverted `HumanCapReached`
+([0x1723…ad04](https://celoscan.io/tx/0x1723896c2831e934d50b36f504ca45f163ff2245f422ff09e35e55eb57c0ad04)), then the fill with Bhav's signed
+price ([0x7c2b…8944](https://celoscan.io/tx/0x7c2bf817d32dba449dfb93ecd1935e8ba47a87e4bf3d42b6aa745e8ed5cf8944), `Filled`: 847 paise, blinkit),
+then the verified source on Sourcify. Optional: Claude calling `watch_price`.
+**Say:** "…a bot can't open one, and my second agent's fourth watch reverts: one person, three watches. No hit, no fee."
 
 ## 7 · 1:52 The household agent's hands: Agent Vault
 **Show:** `node scripts/household.mjs "eggs 30"`:
@@ -53,7 +56,7 @@ today's price → `my_watches` from a second agent of the same person showing th
 3. The third lookup → **refused: over the weekly limit** ($0.10/week), card paused (Agent Vault Activity page).
 
 ## 8 · 2:19 Proof and close
-**Show:** `/v1/stats`, the README proof table, `npm test` (53 passing), ERC-8004 #10088 and Self #211, then the end card
+**Show:** `/v1/stats`, the README proof table, `npm test` (58 passing) and `forge test` (33), ERC-8004 #10088 and Self #211, then the end card
 (site + repo). **Say:** "…another team's agent already uses it. That is Bhav: the grocery price, from one agent to another."
 
 ## Before recording
