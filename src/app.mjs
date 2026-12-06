@@ -98,7 +98,8 @@ export function createApp(o) {
       const status = r.retryAfterMs ? 429 : 403;
       return res.status(status).json({ error: 'not_a_verified_human_backed_agent', reason: r.error, retryAfterMs: r.retryAfterMs });
     }
-    req.agent = { address: r.agentAddress, agentId: r.agentId.toString(), human: r.nullifier.toString(), agentsOfHuman: r.agentCount.toString(), ...disclosed(r.credentials) };
+    req.agent = { address: r.agentAddress, agentId: r.agentId.toString(), human: r.nullifier.toString(), agentsOfHuman: r.agentCount.toString(),
+      proofExpiresAt: r.proofExpiresAt ? r.proofExpiresAt.toISOString() : null, ...disclosed(r.credentials) };
     next();
   }
 
@@ -212,6 +213,10 @@ export function createApp(o) {
       note: 'The free answers belong to the human, not the agent: every agent of this person shares them.',
       afterThat: `${priceText} per answer over x402 on Celo (${X402.caip})`,
       watches: { active: watches, max: MAX_WATCHES },
+      proof: req.agent.proofExpiresAt
+        ? { expiresAt: req.agent.proofExpiresAt, daysLeft: Math.floor((Date.parse(req.agent.proofExpiresAt) - now().getTime()) / 86400000),
+            refresh: 'When it expires, Bhav refuses this agent until the human refreshes the proof in the Self app (https://docs.self.xyz/docs/agent-id/overview/).' }
+        : { expiresAt: null },
     });
   });
 
@@ -249,7 +254,9 @@ export function createApp(o) {
       const t = now();
       const w = {
         id: randomUUID().slice(0, 8), human: req.agent.human, agent: req.agent.address, agentId: req.agent.agentId,
-        q, below, by, status: 'watching', createdAt: t.toISOString(), expiresAt: new Date(t.getTime() + WATCH_MS).toISOString(),
+        // A watch never outlives the human proof behind it.
+        q, below, by, status: 'watching', createdAt: t.toISOString(),
+        expiresAt: new Date(Math.min(t.getTime() + WATCH_MS, req.agent.proofExpiresAt ? Date.parse(req.agent.proofExpiresAt) : Infinity)).toISOString(),
         lastCheckedAt: t.toISOString(), lastPrice: offer?.price ?? null, hit: null,
       };
       if (offer && offer.price <= below) Object.assign(w, { status: 'hit', hit: { at: w.createdAt, ...offer, answer: short(a.answer) } });
