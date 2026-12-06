@@ -305,3 +305,26 @@ test('a price answer says when the item is usually cheapest, and says so when th
   assert.equal(eggs.pattern, false);
   assert.equal((await get(a, `http://127.0.0.1:${s.address().port}/v1/quote?q=onion`)).body.buyWindow, null);
 });
+
+test('parallel requests from one person cannot all pass as free (the free answer is reserved before the lookup)', async () => {
+  const slow = priceStub();
+  const inner = slow.quote;
+  slow.quote = async (q) => { await new Promise((r) => setTimeout(r, 300)); return inner(q); };
+  const bhav = await startBhav({ freePerDay: 3, prices: slow });
+  const a = buyerFor(newAgent({ human: 9130 }));
+  const b = buyerFor(newAgent({ human: 9130 }));
+  const results = await Promise.all([a, b, a, b, a].map((x, i) => get(x, `${bhav.base}/v1/quote?q=eggs%20${i}`)));
+  const kinds = results.map((r) => r.body.billing.kind).sort();
+  assert.deepEqual(kinds, ['free', 'free', 'free', 'paid', 'paid']);
+  assert.equal(bhav.facilitator.settled.length, 2);
+});
+
+test('a failed lookup gives the reserved free answer back', async () => {
+  const bhav = await startBhav({ freePerDay: 1 });
+  const a = buyerFor(newAgent({ human: 9131 }));
+  bhav.prices.fail = true;
+  assert.equal((await get(a, `${bhav.base}/v1/quote?q=eggs`)).status, 502);
+  assert.equal((await get(a, `${bhav.base}/v1/me`)).body.freeLeftToday, 1);
+  bhav.prices.fail = false;
+  assert.equal((await get(a, `${bhav.base}/v1/quote?q=eggs`)).body.billing.kind, 'free');
+});
