@@ -130,6 +130,11 @@ export function createApp(o) {
     for (const k of Object.keys(quota)) if (k < today()) delete quota[k];
     writeFileSync(QUOTA_FILE, JSON.stringify(quota));
   }
+  /** Give back a free answer reserved for a request that then failed. */
+  function returnFree(human) {
+    const d = quota[today()];
+    if (d?.[human]) { d[human] -= 1; writeFileSync(QUOTA_FILE, JSON.stringify(quota)); }
+  }
 
   // ── x402 (only reached when the human's free quota is used up) ──────────────
   const resourceServer = new x402ResourceServer(o.facilitator);
@@ -168,7 +173,9 @@ export function createApp(o) {
   }
 
   const freeOrPaid = (req, res, next) => {
-    if (used(req.agent.human) < tierOf(req.agent).freePerDay) { req.bhavFree = true; return next(); }
+    // Reserve the free answer NOW (before the slow price lookup), so parallel requests from one person cannot all
+    // pass as free; it is given back if the lookup fails.
+    if (used(req.agent.human) < tierOf(req.agent).freePerDay) { spendFree(req.agent.human); req.bhavFree = true; return next(); }
     return paid(req, res, next);
   };
 
@@ -201,7 +208,6 @@ export function createApp(o) {
     const q = String(req.query.q).trim();
     try {
       const answer = await o.quote(q);
-      if (req.bhavFree) spendFree(req.agent.human);
       const base = { q, answer: short(answer.answer), agent: req.agent.address, agentId: req.agent.agentId, human: req.agent.human.slice(0, 12), adult: req.agent.adult, country: req.agent.country, tier: tierOf(req.agent).tier };
       if (req.bhavFree) log({ kind: 'free', ...base });
       // x402 settles after the handler; read the receipt once the response is out.
@@ -213,6 +219,7 @@ export function createApp(o) {
         agent: { address: req.agent.address, selfAgentId: req.agent.agentId, human: { adult: req.agent.adult, country: req.agent.country } },
       });
     } catch (e) {
+      if (req.bhavFree) returnFree(req.agent.human);
       res.status(502).json({ error: 'price_lookup_failed', message: String(e.message || e) });
     }
   });
@@ -264,7 +271,6 @@ export function createApp(o) {
     const { q, below } = req.bhavWatch;
     try {
       const a = await o.quote(q);
-      if (req.bhavFree) spendFree(req.agent.human);
       const by = a.by || 'price';
       const offer = offerOf(a.best, by);
       const t = now();
@@ -283,6 +289,7 @@ export function createApp(o) {
       res.status(201).json({ watch: publicWatch(w), now: a.answer, billing: billingOf(req),
         next: w.status === 'hit' ? 'Already at or below your target.' : `Bhav checks it about every 30 minutes until ${w.expiresAt}. Poll GET /v1/watches.` });
     } catch (e) {
+      if (req.bhavFree) returnFree(req.agent.human);
       res.status(502).json({ error: 'price_lookup_failed', message: String(e.message || e) });
     }
   });
