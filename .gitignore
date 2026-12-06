@@ -10,3 +10,4 @@ screenshots-dev/
 .vercel/
 my-agent.env
 *.env
+.claude/
