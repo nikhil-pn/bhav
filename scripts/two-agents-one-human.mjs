@@ -6,7 +6,8 @@
 //     --pay    : after the free answers, ask once more and pay (otherwise stop and show the 402 terms)
 //
 // Agent A = the household agent (Self Agent ID #212, key in ~/.config/pi/bhav-buyer.env).
-// Agent B = a second agent of the same person (Self Agent ID #211, key in ~/.config/pi/bhav.env).
+// Agent B = a second agent of the same person: Self Agent ID #211, which is also Bhav's own seller key
+// (key in ~/.config/pi/bhav.env). It only asks free questions here; it never pays, since it would pay itself.
 // Env: BHAV_URL (default the public API), BHAV_A_ENV, BHAV_B_ENV.
 import { readFileSync } from 'node:fs';
 import { homedir } from 'node:os';
@@ -34,7 +35,7 @@ say(`🤖 bot, no human behind it      → ${bot.status} ${(await bot.json()).er
 // 2. Two agents, one person.
 const [ma, mb] = [await me(A), await me(B)];
 say(`🧑 agent A ${short(A.address)} (Self #${ma.selfAgentId}) → human ${ma.human.id}…, tier ${ma.tier}, ${ma.freeLeftToday}/${ma.freePerDay} free left today`);
-say(`🧑 agent B ${short(B.address)} (Self #${mb.selfAgentId}) → human ${mb.human.id}…, tier ${mb.tier}, ${mb.freeLeftToday}/${mb.freePerDay} free left today`);
+say(`🧑 agent B ${short(B.address)} (Self #${mb.selfAgentId}, the same person's other agent, also Bhav's seller key) → human ${mb.human.id}…, tier ${mb.tier}, ${mb.freeLeftToday}/${mb.freePerDay} free left today`);
 say(ma.human.id === mb.human.id ? '   same person behind both agents → one shared allowance\n' : '   ⚠️ different people: run this with two agents of the same human\n');
 
 // 3. Use the free answers, alternating A and B: the count drops for both.
