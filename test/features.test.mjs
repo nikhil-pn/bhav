@@ -328,3 +328,21 @@ test('a failed lookup gives the reserved free answer back', async () => {
   bhav.prices.fail = false;
   assert.equal((await get(a, `${bhav.base}/v1/quote?q=eggs`)).body.billing.kind, 'free');
 });
+
+test('stats split the team\'s own use from outside use', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'bhav-team-')); dirs.push(dir);
+  const verifier = SelfAgentVerifier.create().network('mainnet').rpc(registry.url).sybilLimit(10).includeCredentials().build();
+  const app = createApp({ net: 'mainnet', payTo: PAY_TO, verifier, facilitator: fakeFacilitator(), quote: priceStub().quote, dataDir: dir, freePerDay: 1, teamHumans: ['9140'] });
+  const s = await new Promise((r) => { const x = app.listen(0, '127.0.0.1', () => r(x)); }); servers.push(s);
+  const base = `http://127.0.0.1:${s.address().port}`;
+  const team = buyerFor(newAgent({ human: 9140 }));
+  const outsider = buyerFor(newAgent({ human: 9141 }));
+  await get(team, `${base}/v1/quote?q=eggs`); await get(team, `${base}/v1/quote?q=milk`);   // 1 free + 1 paid
+  await get(outsider, `${base}/v1/quote?q=eggs`); await get(outsider, `${base}/v1/quote?q=milk`);
+  await new Promise((r) => setTimeout(r, 200)); // paid answers are logged after the response
+  const w = (await (await fetch(`${base}/v1/stats`)).json()).totals.byWho;
+  assert.deepEqual(w.answers, { team: 2, outside: 2 });
+  assert.deepEqual(w.paid, { team: 1, outside: 1 });
+  assert.equal(w.outsideHumans, 1);
+  assert.equal(w.outsideUsdc, 0.01);
+});
