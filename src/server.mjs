@@ -71,6 +71,8 @@ const app = createApp({
   demoGapMs: process.env.BHAV_DEMO_GAP_MS,
   demoPerDay: process.env.BHAV_DEMO_PER_DAY,
   reputation: NET === 'mainnet' ? reputation : undefined,
+  // The builder's own person (Self agents #211 and #212 share this nullifier): stats count it as "team", apart from outside use.
+  teamHumans: (process.env.BHAV_TEAM_HUMANS || '192698748124').split(',').map((s) => s.trim()).filter(Boolean),
   savings: (() => { try { return JSON.parse(readFileSync(join(ROOT, 'data', 'savings.json'), 'utf8')); } catch { return undefined; } })(),
   card: {
     publicUrl: PUBLIC_URL, site: 'https://bhav.exprmnts.fun', repo: 'https://github.com/nikhil-pn/bhav',
