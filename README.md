@@ -193,15 +193,15 @@ npm start                 # the service starts without secrets: gate, free answe
 
 | Technology | Where in the code | Notes |
 |---|---|---|
-| Self Agent ID: signed requests verified against the Celo registry | [`src/app.mjs#L70`](src/app.mjs#L70) `selfGate`, [`src/server.mjs#L24`](src/server.mjs#L24) | `SelfAgentVerifier` with replay protection; refusals logged and counted |
-| Identity changes the product: tier from the Self proof | [`src/app.mjs#L113`](src/app.mjs#L113) `tierOf` | adult + Indian ID → household tier (5/day), other verified humans 3/day |
-| Free quota per human (Self nullifier), shared by all their agents | [`src/app.mjs#L125`](src/app.mjs#L125) `spendFree`, [`#L203`](src/app.mjs#L203) `/v1/me` | persisted, resets at midnight UTC |
-| Self disclosures (adult, country only) | [`src/app.mjs#L106`](src/app.mjs#L106) `disclosed` | name, date of birth and ID number never read into a request |
-| x402 on Celo mainnet (server) | [`src/app.mjs#L142`](src/app.mjs#L142) `paymentMiddleware`, [`#L153`](src/app.mjs#L153) `freeOrPaid` | `exact` scheme, USDC or USD₮, Celo facilitator; quotes and watches |
-| Price watches | [`src/app.mjs#L232`](src/app.mjs#L232) `POST /v1/watch`, [`#L280`](src/app.mjs#L280) `checkWatches`, [`src/server.mjs#L90`](src/server.mjs#L90) | one answer per watch; checked every 30 min for 7 days; private to the human |
+| Self Agent ID: signed requests verified against the Celo registry | [`src/app.mjs#L71`](src/app.mjs#L71) `selfGate`, [`src/server.mjs#L25`](src/server.mjs#L25) | `SelfAgentVerifier` with replay protection; refusals logged and counted |
+| Identity changes the product: tier from the Self proof | [`src/app.mjs#L115`](src/app.mjs#L115) `tierOf` | adult + Indian ID → household tier (5/day), other verified humans 3/day |
+| Free quota per human (Self nullifier), shared by all their agents | [`src/app.mjs#L127`](src/app.mjs#L127) `spendFree`, [`#L221`](src/app.mjs#L221) `/v1/me` | persisted, resets at midnight UTC |
+| Self disclosures (adult, country only) | [`src/app.mjs#L108`](src/app.mjs#L108) `disclosed` | name, date of birth and ID number never read into a request |
+| x402 on Celo mainnet (server) | [`src/app.mjs#L144`](src/app.mjs#L144) `paymentMiddleware`, [`#L170`](src/app.mjs#L170) `freeOrPaid` | `exact` scheme, USDC or USD₮, Celo facilitator; quotes and watches |
+| Price watches | [`src/app.mjs#L254`](src/app.mjs#L254) `POST /v1/watch`, [`#L304`](src/app.mjs#L304) `checkWatches`, [`src/server.mjs#L92`](src/server.mjs#L92) | one answer per watch; checked every 30 min for 7 days; private to the human |
 | On-chain per-person cap (BhavWatch) | [`contracts/src/BhavWatch.sol`](contracts/src/BhavWatch.sol) `open`, [`src/watch-chain.mjs`](src/watch-chain.mjs) | reads `getAgentId`, `isVerifiedAgent`, `getProofProvider`, `isProofFresh`, `proofExpiresAt`, `getHumanNullifier` from the Self registry inside the contract |
-| Agent card (discovery) | [`src/app.mjs#L308`](src/app.mjs#L308), [`agent.json`](agent.json) | A2A-style card: skills, tiers, x402 terms; listed in the ERC-8004 registration file |
-| ERC-8004 reputation | [`src/server.mjs#L44`](src/server.mjs#L44) reader, [`src/mcp.mjs#L134`](src/mcp.mjs#L134) `rate_bhav` | Reputation Registry `0x8004BAa1…9b63`, read at `/v1/reputation` |
+| Agent card (discovery) | [`src/app.mjs#L332`](src/app.mjs#L332), [`agent.json`](agent.json) | A2A-style card: skills, tiers, x402 terms; listed in the ERC-8004 registration file |
+| ERC-8004 reputation | [`src/server.mjs#L45`](src/server.mjs#L45) reader, [`src/mcp.mjs#L206`](src/mcp.mjs#L206) `rate_bhav` | Reputation Registry `0x8004BAa1…9b63`, read at `/v1/reputation` |
 | x402 buyer with a spending cap | [`src/agent.mjs#L24`](src/agent.mjs#L24) `createBuyerFetch`, [`#L50`](src/agent.mjs#L50) `setSpendControls` + policy | never more than $0.02 per answer, one chosen coin on Celo only |
 | Agent Vault wallet payments | [`src/vault.mjs#L38`](src/vault.mjs#L38) `pay`, [`src/household.mjs#L18`](src/household.mjs#L18) `nearbyStores` | `payRequest` from the owner's wallet under the agent card's limits |
 | Agent Vault sign-in and owner handoff | [`src/vault-instacart.mjs#L31`](src/vault-instacart.mjs#L31), [`#L43`](src/vault-instacart.mjs#L43) | vault-opened login; captcha and email code handed to the owner |
@@ -223,9 +223,9 @@ A know-your-agent gateway for a paid data API. Every request is signed; an agent
 |---|---|
 | Agent registered with Self Agent ID on Celo mainnet | Bhav **#211**, household buyer **#212** ([`agent-api.self.xyz/…/211`](https://agent-api.self.xyz/api/agent/info/42220/211)) |
 | x402 payment through Celo's facilitator | [settlement 1](https://celoscan.io/tx/0x6113bb79235a96b96b362d88002cb4eec62a2d1a59f68db9cb9d2ce7b37b7090) · [settlement 2 (from MCP)](https://celoscan.io/tx/0x0c3b85edefffd6994bc3497e6bd8d402b71836e69db27a54eaf9a5c1e6ef699f) |
-| Identity changes what the product does | the gate [`src/app.mjs#L70`](src/app.mjs#L70) and the tier [`#L113`](src/app.mjs#L113): no human → 403; Indian adult → 5 free a day; other verified human → 3 |
+| Identity changes what the product does | the gate [`src/app.mjs#L71`](src/app.mjs#L71) and the tier [`#L115`](src/app.mjs#L115): no human → 403; Indian adult → 5 free a day; other verified human → 3 |
 | A verified agent pays and an unverified one is turned away | `npm run demo:two-agents -- --pay` and the website's bot button |
-| Two agents of the same person share one limit | [`#L125`](src/app.mjs#L125) keyed on the Self nullifier; [test](test/features.test.mjs); demo above; **and on chain:** BhavWatch reverted the same person's 4th watch ([tx](https://celoscan.io/tx/0x1723896c2831e934d50b36f504ca45f163ff2245f422ff09e35e55eb57c0ad04)) |
+| Two agents of the same person share one limit | [`#L127`](src/app.mjs#L127) keyed on the Self nullifier; [test](test/features.test.mjs); demo above; **and on chain:** BhavWatch reverted the same person's 4th watch ([tx](https://celoscan.io/tx/0x1723896c2831e934d50b36f504ca45f163ff2245f422ff09e35e55eb57c0ad04)) |
 | ERC-8004 identity | #10088 (Bhav), #10164 (household agent) |
 
 **What it saves a Kochi household.** From our own archive (620,588 price records, 17 Jul – 10 Nov 2026), comparing each store's cheapest in-stock offer hour by hour ([`scripts/savings.mjs`](scripts/savings.mjs), re-run it; live at [`/v1/savings`](https://devbox.tail84790b.ts.net/v1/savings)):
