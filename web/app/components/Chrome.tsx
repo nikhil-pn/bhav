@@ -66,6 +66,7 @@ const NAV: [string, string][] = [
   ["#try", "Try it"],
   ["#gate", "The gate"],
   ["#pay", "Pay"],
+  ["#chain", "On chain"],
   ["#agent", "Agent"],
   ["#live", "Live"],
   ["#use", "For agents"],
