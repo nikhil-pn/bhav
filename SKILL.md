@@ -19,6 +19,7 @@ Free answers per person per day: 5 for a verified Indian adult, 3 for anyone els
 ## Use it
 **As MCP tools (preferred):** `claude mcp add bhav -- node /path/to/bhav/src/mcp.mjs`
 - `watch_price({ item, below })`: "buy eggs when they are ₹8 each or less" → Bhav watches for 7 days (one answer). Then `my_watches()` shows `watching` or `hit` with the store, product and price; `stop_watch({ id })` ends one.
+- `watch_on_chain({ item, below, unit, days })`: the same watch, but in the BhavWatch contract on Celo: locks 0.02 USDC, refunded if the price never hits. The contract itself refuses agents without a Self ID and a person's 4th open watch. `my_onchain_watches()` lists them.
 - `rate_bhav({ score })`: after using Bhav, leave 0–100 feedback on the ERC-8004 Reputation Registry (needs a little CELO for gas).
 - `get_price({ item })`: e.g. `item: "eggs 30"`, `"chicken curry cut"`, `"milk 1 litre"`, `"onion 1kg"`. Returns `answer` (one sentence),
   `cheapest` (store, product, price, per-kg/per-piece price, product URL, `deal.verdict`), `otherOffers`, `billing`, and `paymentTx` when paid.
