@@ -278,6 +278,64 @@ function Pay() {
   );
 }
 
+const WATCH_ADDR = "0x99561167749860957a6fd20302e1f531742972a6";
+const WATCH_TXS: [string, string, string, boolean][] = [
+  ["Household agent (Self #212) watches 30 eggs at ₹8.50 or less", "watch #1 opened", "0x050c5801178d6122a28d6a3f29bbbc40b02f4f87b168ed421bdc1564de511de1", true],
+  ["The same person's other agent (#211) opens two more", "watches #2, #3", "0x1bed20af639d027316d18134afc91b5ad2edb0b95230ba09460f808ff044989f", true],
+  ["#211 tries a 4th: one person, three watches", "reverted: HumanCapReached", "0x1723896c2831e934d50b36f504ca45f163ff2245f422ff09e35e55eb57c0ad04", false],
+  ["Eggs hit ₹8.47 on Blinkit: Bhav signs the price", "filled, fee to Bhav", "0x7c2bf817d32dba449dfb93ecd1935e8ba47a87e4bf3d42b6aa745e8ed5cf8944", true],
+  ["The keeper finds milk at ₹50/L on Zepto", "filled on its own", "0x0956d57d334092c71294831c12279bee270caa80678d832c389a1d536ec207bf", true],
+];
+
+function OnChain() {
+  return (
+    <Section
+      id="chain"
+      kicker="On chain"
+      title={
+        <>
+          One person, three watches. <span className="text-saffron-deep">Enforced by the contract.</span>
+        </>
+      }
+      lead="BhavWatch is a no-hit-no-fee grocery limit order. An agent locks 2 cents on a watch; if the price hits, Bhav signs it and keeps the fee, otherwise the fee goes back. The contract reads the Self registry itself, so the per-person rule holds without trusting our server."
+    >
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)] [&>*]:min-w-0">
+        <Reveal className="sticker-card space-y-3 bg-mint p-6">
+          <p className="display text-2xl">What the contract checks</p>
+          <ul className="list-disc space-y-1.5 pl-5 text-ink/85">
+            <li>No Self Agent ID → <code className="font-semibold">NotHumanBacked</code></li>
+            <li>A proof not from Self → <code className="font-semibold">NotFromSelf</code></li>
+            <li>An expired proof → <code className="font-semibold">StaleProof</code></li>
+            <li>A person&apos;s 4th open watch, from any of their agents → <code className="font-semibold">HumanCapReached</code></li>
+          </ul>
+          <p className="text-sm text-ink/70">No owner, no admin, no upgrade. 33 Foundry tests, 13 on a fork of live Celo.</p>
+          <a href={`https://repo.sourcify.dev/42220/${WATCH_ADDR}`} {...ext} className="pill tap inline-flex bg-ink px-4 py-2 text-paper">
+            Verified source
+          </a>
+        </Reveal>
+        <Reveal variant="pop" delay={100} className="sticker-card overflow-hidden p-0">
+          <p className="border-b-2 border-ink px-5 py-3 font-mono text-xs break-all">
+            BhavWatch · Celo mainnet ·{" "}
+            <a href={`https://celoscan.io/address/${WATCH_ADDR}`} {...ext} className="underline underline-offset-4">
+              {WATCH_ADDR.slice(0, 6)}…{WATCH_ADDR.slice(-4)}
+            </a>
+          </p>
+          <ol className="divide-y-2 divide-ink/10">
+            {WATCH_TXS.map(([what, result, tx, ok]) => (
+              <li key={tx} className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 px-5 py-3">
+                <span className="min-w-0 text-ink/85">{what}</span>
+                <a href={`https://celoscan.io/tx/${tx}`} {...ext} className={`font-mono text-sm font-bold underline underline-offset-4 ${ok ? "text-ink" : "text-saffron-deep"}`}>
+                  {result} ↗
+                </a>
+              </li>
+            ))}
+          </ol>
+        </Reveal>
+      </div>
+    </Section>
+  );
+}
+
 function Household() {
   const steps: { t: string; d: React.ReactNode; note: string; art: React.ReactNode }[] = [
     {
@@ -511,6 +569,7 @@ export default function Home() {
         <Try />
         <TheGate />
         <Pay />
+        <OnChain />
         <Household />
         <Live />
         <UseIt />
