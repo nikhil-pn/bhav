@@ -3,6 +3,14 @@
 For judges, AI screeners and agents. Every command below is read-only or costs at most $0.01.
 Bhav's API: `https://devbox.tail84790b.ts.net` (Celo **mainnet**). Website: https://bhav.exprmnts.fun
 
+## 0. One command (read-only, no keys, no money)
+
+```bash
+git clone https://github.com/nikhil-pn/bhav && cd bhav && npm ci && npm run judge
+# 13 PASS/FAIL lines: the gate (403), watches gated, agent card, Self #211 verified + fresh, sameHuman(#211,#212) = true,
+# sameHuman(#211,#248) = false, ERC-8004 owners, reputation, public stats, each x402 settlement on Celo, savings
+```
+
 ## 1. See it work (no setup)
 
 ```bash
