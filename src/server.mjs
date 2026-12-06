@@ -17,9 +17,9 @@ const NET = process.env.X402_NETWORK === 'mainnet' ? 'mainnet' : 'testnet';
 const PAY_TO = process.env.BHAV_PAY_TO || '0x33A80697Ac038279ca8d70F4c2Cef82672683b9F';
 if (!process.env.X402_API_KEY) console.warn('X402_API_KEY not set: free answers and the gate work; paid answers cannot settle until it is set.');
 
-// Humans are proven on Celo MAINNET (real passports / Aadhaar) even while payments are
-// tested on Sepolia. sybilLimit(10) = the registry's own per-human cap; we still get the
-// nullifier, which is what the quota is keyed on.
+// Humans are proven on Celo mainnet (real passports / Aadhaar), and payments settle on Celo mainnet.
+// sybilLimit(10): accept up to 10 agents per person, so a household can run several agents; the free
+// allowance is still ONE per person, because it is keyed on the Self nullifier (src/app.mjs spendFree).
 // includeCredentials(): read the human's disclosed age and nationality (src/app.mjs uses only those two).
 const verifier = SelfAgentVerifier.create().network('mainnet').sybilLimit(10).includeCredentials().build();
 

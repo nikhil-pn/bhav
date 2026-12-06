@@ -58,7 +58,7 @@ export type Stats = {
   explorer: string;
   payTo: string;
   price: string;
-  freePerHumanPerDay: number;
+  freePerHumanPerDay: number | { household: number; standard: number };
   since?: string;
   totals: {
     agentAnswers: number;

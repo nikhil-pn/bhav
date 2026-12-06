@@ -11,7 +11,7 @@ const ok = (m) => console.log(`✔ ${m}`);
 
 const health = await (await fetch(`${base}/health`)).json();
 assert.equal(health.ok, true); assert.equal(health.network, 'mainnet');
-ok(`health: mainnet, payTo ${health.payTo}, ${health.price}, ${health.freePerDay} free/human/day`);
+ok(`health: mainnet, payTo ${health.payTo}, ${health.price}, ${JSON.stringify(health.freePerDay)} free/human/day`);
 
 const refused = await fetch(`${base}/v1/quote?q=eggs`, { headers: { 'x-bhav-check': 'smoke' } }); // not counted in stats
 assert.equal(refused.status, 403);
