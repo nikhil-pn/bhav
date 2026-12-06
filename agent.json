@@ -1,11 +1,29 @@
 {
   "type": "https://eips.ethereum.org/EIPS/eip-8004#registration-v1",
   "name": "Bhav",
-  "description": "Live grocery prices from Zepto, Blinkit and Instamart (Kochi, India), sold per request over x402 on Celo to agents with a real human behind them (Self Agent ID). Built for the Celo Agents Open for Business hackathon.",
+  "description": "Live grocery prices from Zepto, Blinkit and Instamart (Kochi, India), per kg or per piece, with a deal check, and price watches. Sold per answer over x402 on Celo to agents with a real human behind them (Self Agent ID #211): 5 free a day for a verified Indian adult, 3 for any other verified human, then $0.01 USDC or USDT.",
   "image": "https://github.com/nikhil-pn.png",
   "services": [
     {
       "name": "web",
+      "endpoint": "https://bhav.exprmnts.fun"
+    },
+    {
+      "name": "A2A",
+      "endpoint": "https://devbox.tail84790b.ts.net/.well-known/agent-card.json",
+      "version": "0.3.0"
+    },
+    {
+      "name": "x402-api",
+      "endpoint": "https://devbox.tail84790b.ts.net/v1/quote"
+    },
+    {
+      "name": "MCP",
+      "endpoint": "https://github.com/nikhil-pn/bhav/blob/main/src/mcp.mjs",
+      "version": "2025-06-18"
+    },
+    {
+      "name": "source",
       "endpoint": "https://github.com/nikhil-pn/bhav"
     },
     {
