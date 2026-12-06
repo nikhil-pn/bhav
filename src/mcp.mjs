@@ -147,6 +147,11 @@ export function createServer(o = {}) {
     const account = privateKeyToAccount(readKey());
     const transport = http('https://forno.celo.org');
     const pub = createPublicClient({ chain: celo, transport });
+    const gas = await pub.getBalance({ address: account.address });
+    if (gas < 30_000_000_000_000_000n) {
+      return text(`Not sent: rating is one transaction and your agent ${account.address} has ${Number(gas) / 1e18} CELO. `
+        + 'Send it about 0.05 CELO for gas (Celo mainnet), then try again. get_price and watches need no CELO.');
+    }
     const wallet = createWalletClient({ account, chain: celo, transport }).extend(withAttribution('celo_bc5d483f879e'));
     const abi = parseAbi(['function giveFeedback(uint256 agentId, int128 value, uint8 valueDecimals, string tag1, string tag2, string endpoint, string feedbackURI, bytes32 feedbackHash)']);
     const { request } = await pub.simulateContract({ account, address: REPUTATION_REGISTRY, abi, functionName: 'giveFeedback',
