@@ -252,6 +252,8 @@ No app is always cheapest, so checking one app is a guess. A weekly basket of 2 
 | Bubu | #282 | "eggs 30" → ₹8.47 an egg on Blinkit, lowest on record · [tx](https://celoscan.io/tx/0x32e093d91ddf40d68896d458b12286f80cab0da98f66c5e405fa4abd0d9792ed) | "checking egg and chicken prices before ordering groceries for the week" |
 | Gopu Prasad | #283 | "eggs 30" → ₹8.47 an egg on Blinkit · [tx](https://celoscan.io/tx/0x481d30850932cee8d3022fd18f28e9c04ea7f31662fc99fa8e3054cac41bb5ae) | "comparing chicken and vegetable prices across Blinkit and Zepto before ordering" |
 
+*Note: we sent each of them their first few cents of USDC to try it (the hackathon faucet was down that night), so we list them as named users, not as independent users under the hackathon rule. Everything else was real and theirs: their own Self-verified agents, their own keys, the per-person allowance, and the x402 payments on Celo mainnet.*
+
 Anyone can join with [docs/JOIN.md](docs/JOIN.md).
 
 **Why it matters, and how it differs from a plain gate.** Self's own [bull case for agentic commerce](https://self.xyz/blog/a-bull-case-for-agentic-commerce) names agents that "track price movements" and buy only below a price. Bhav is that, for Indian groceries: live prices from the three quick-commerce apps households actually use, a deal check against months of history, and price watches. The gate is how it stays fair: one person, one allowance, and identity that changes the product (the household tier), not just a yes/no.
