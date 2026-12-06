@@ -5,6 +5,7 @@
 //   node scripts/watch-demo.mjs try   --as bhav|bot  --item "milk 1 litre" --target 6000 --unit 0
 //        sends the open on chain WITHOUT pre-flight, so a refusal is a real reverted transaction on Celoscan
 //   node scripts/watch-demo.mjs fill  --id 1      live price from Bhav → EIP-712 attestation by Bhav → fill()
+//   node scripts/watch-demo.mjs keep             fill every open watch that hit, refund every expired one (the timer runs this)
 //
 // Agents: household = Self #212 (~/.config/pi/bhav-buyer.env BUYER_PRIVATE_KEY), bhav = Self #211, the same person
 // (~/.config/pi/bhav.env BHAV_AGENT_PRIVATE_KEY, also the attester), bot = a wallet with no Self Agent ID
@@ -105,6 +106,39 @@ if (cmd === 'status') {
   const hash = await wallet.writeContract({ address: WATCH, abi: BHAV_WATCH_ABI, functionName: 'fill', args: [id, pricePaise, observedAt, store, sku, signature] });
   const r = await pub.waitForTransactionReceipt({ hash });
   console.log(`fill #${id} at ${pricePaise} paise (${store} ${q.best.name}) → ${r.status} · ${tx(hash)}`);
+} else if (cmd === 'keep') {
+  // The keeper (bhav-watch-keeper.timer): fill every open watch whose target is met, refund every expired one.
+  // One live lookup per distinct item, through Bhav's own website lane (spaced past its 12 s gap).
+  const base = process.env.BHAV_URL || 'http://127.0.0.1:3420';
+  const now = Math.floor(Date.now() / 1000);
+  const open = await listOpen({ address: WATCH, fromBlock });
+  const { account, wallet } = walletFor('bhav');
+  const quotes = new Map();
+  const send = async (fn, a) => {
+    const maxFeePerGas = ((await pub.getGasPrice()) * 103n) / 100n;
+    const hash = await wallet.writeContract({ address: WATCH, abi: BHAV_WATCH_ABI, functionName: fn, args: a, maxFeePerGas, maxPriorityFeePerGas: maxFeePerGas / 20n });
+    return { hash, status: (await pub.waitForTransactionReceipt({ hash })).status };
+  };
+  console.log(`${new Date().toISOString()} keeper: ${open.length} open watch(es)`);
+  for (const w of open) {
+    try {
+      if (w.expiry < now) { const r = await send('refund', [w.id]); console.log(`  #${w.id} "${w.item}" expired → refund ${r.status} · ${tx(r.hash)}`); continue; }
+      if (!quotes.has(w.item.toLowerCase())) {
+        if (quotes.size) await new Promise((r) => setTimeout(r, 13_000));
+        quotes.set(w.item.toLowerCase(), await (await fetch(`${base}/v1/demo?q=${encodeURIComponent(w.item)}`, { headers: { 'x-bhav-check': 'smoke' } })).json());
+      }
+      const q = quotes.get(w.item.toLowerCase());
+      const by = ['perKg', 'perUnit', 'price'][w.unit];
+      if (!q.best || q.by !== by) { console.log(`  #${w.id} "${w.item}": no comparable price now (${q.error || q.by})`); continue; }
+      const pricePaise = Math.round(Number(q.best[by]) * 100);
+      if (pricePaise > w.targetPaise) { console.log(`  #${w.id} "${w.item}": ${pricePaise} > target ${w.targetPaise} paise, still watching`); continue; }
+      const observedAt = Math.floor(Date.now() / 1000) - 5;
+      const store = q.best.platform; const sku = String(q.best.variantId ?? q.best.id ?? q.best.name);
+      const signature = await attest({ id: w.id, itemHash: w.itemHash, pricePaise, unit: w.unit, observedAt, store, sku }, account, { address: WATCH });
+      const r = await send('fill', [w.id, pricePaise, observedAt, store, sku, signature]);
+      console.log(`  #${w.id} "${w.item}": HIT ${pricePaise} ≤ ${w.targetPaise} paise on ${store} → fill ${r.status} · ${tx(r.hash)}`);
+    } catch (e) { console.log(`  #${w.id}: ${e.shortMessage || e.message}`); }
+  }
 } else {
   throw new Error(`unknown command ${cmd}`);
 }
