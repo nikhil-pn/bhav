@@ -92,6 +92,20 @@ export async function register(page, login, log = () => {}) {
   return { ok: true };
 }
 
+/** The account exists but its set-password email never came: ask Dailyfish for a reset link (WooCommerce lost-password). */
+export async function requestReset(page, login, log = () => {}) {
+  await page.goto('https://dailyfish.in/my-account/lost-password/', { waitUntil: 'domcontentloaded' });
+  await page.waitForSelector('#user_login', { state: 'visible', timeout: 30000 });
+  await page.fill('#user_login', login.tokens.email);
+  const h = await captchaToOwner(page, log);
+  if (h && !['solved', 'completed'].includes(h.outcome)) return { ok: false, step: 'captcha_' + h.outcome };
+  await page.click('form.woocommerce-ResetPassword button[type="submit"], button[value="Reset password"]');
+  await sleep(5000);
+  const seen = await page.observe().catch(() => ({}));
+  log('reset_requested', { siteError: (seen.errorText || []).join(' ').slice(0, 160) || null });
+  return { ok: !(seen.errorText || []).length };
+}
+
 /** Open the emailed set-password link in THIS session and set the vault-minted password (both fields). */
 export async function setPassword(page, link, login, log = () => {}) {
   await page.goto(link, { waitUntil: 'domcontentloaded' });

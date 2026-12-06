@@ -9,7 +9,7 @@
 // Env: AGENTVAULT_API_KEY (or SELF_AGENT_PAY_API_KEY), BHAV_OWNER_EMAIL (signup), BHAV_MAIL_LINK_CMD (prints the link).
 import { execFileSync } from 'node:child_process';
 import { appendFileSync, mkdirSync } from 'node:fs';
-import { DAILYFISH, openBrowser, inspectCheckout, requestDailyfishLogin, dailyfishLogin, register, setPassword, signIn, isSignedIn, checkout } from '../src/vault-dailyfish.mjs';
+import { DAILYFISH, openBrowser, inspectCheckout, requestDailyfishLogin, dailyfishLogin, register, requestReset, setPassword, signIn, isSignedIn, checkout } from '../src/vault-dailyfish.mjs';
 
 const [stage = 'inspect', ...rest] = process.argv.slice(2);
 const opt = (n, d) => (rest.includes(n) ? rest[rest.indexOf(n) + 1] : d);
@@ -42,6 +42,23 @@ try {
     }
     if (!link) throw new Error('no set-password email from Dailyfish within 4 minutes');
     log('set_password_link_received');                       // the link itself is never logged
+    const sp = await setPassword(page, link, login, log);
+    if (!sp.ok) throw new Error(sp.step);
+    const si = await signIn(page, login, log);
+    log('done', { signedIn: si.ok });
+  } else if (stage === 'reset') {
+    // The account exists but no set-password email came: lost-password → emailed link → vault password → sign in.
+    const login = await dailyfishLogin();
+    if (!login) throw new Error('no dailyfish.in login in Agent Vault yet: run signup first');
+    const rr = await requestReset(page, login, log);
+    if (!rr.ok) throw new Error('reset refused by the site');
+    let link = null;
+    for (let i = 0; i < 36 && !link; i++) {
+      await sleep(10_000);
+      try { link = execFileSync('sh', ['-c', process.env.BHAV_MAIL_LINK_CMD], { encoding: 'utf8' }).trim() || null; } catch { link = null; }
+    }
+    if (!link) throw new Error('no reset email from Dailyfish within 6 minutes');
+    log('reset_link_received');                               // the link itself is never logged
     const sp = await setPassword(page, link, login, log);
     if (!sp.ok) throw new Error(sp.step);
     const si = await signIn(page, login, log);
