@@ -1,0 +1,8 @@
+{"ts":"2026-12-06T15:05:32.809Z","site":"keralaspicesonline.com","stage":"signup","step":"signup_requested","status":"pending"}
+{"ts":"2026-12-06T15:06:16.521Z","site":"keralaspicesonline.com","stage":"signup","step":"signup_approved"}
+{"ts":"2026-12-06T15:06:32.925Z","site":"keralaspicesonline.com","stage":"signup","step":"register_submitted"}
+{"ts":"2026-12-06T15:06:53.245Z","site":"keralaspicesonline.com","stage":"signup","step":"signed_in_after_register","siteText":null}
+{"ts":"2026-12-06T15:06:53.245Z","site":"keralaspicesonline.com","stage":"signup","step":"done","signedIn":true}
+{"ts":"2026-12-06T15:07:16.157Z","site":"keralaspicesonline.com","stage":"signin","step":"login_submitted"}
+{"ts":"2026-12-06T15:07:31.572Z","site":"keralaspicesonline.com","stage":"signin","step":"signed_in"}
+{"ts":"2026-12-06T15:07:31.572Z","site":"keralaspicesonline.com","stage":"signin","step":"done","signedIn":true}
