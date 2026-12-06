@@ -135,6 +135,8 @@ Then ask the assistant "where is milk cheapest in Kochi right now?": it calls `g
 
 ![For agents: the buyer CLI, the MCP server and plain HTTP](docs/images/for-agents.jpg)
 
+First ERC-8004 feedback for Bhav, sent through `rate_bhav` on 6 Dec 2026 ([tx](https://celoscan.io/tx/0x6267c96f575cad49a09fb9bd2a06dae3218efcbac1082a4d821c0ad3a6cc5623)); it comes from our own household agent, so it shows the mechanism, not reputation. `/v1/reputation` reads the live summary.
+
 Live run through MCP on 6 Dec 2026: "tell me when 30 eggs are ₹8 each or less" → `watch_price` → watch `310f94cc`, eggs at ₹8.47 on Blinkit, checked every 30 minutes until 13 Dec.
 
 ### 5. The household agent, end to end
