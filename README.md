@@ -36,7 +36,7 @@ Only agents with a real, unique human behind them get an answer. And the househo
 - **One person, three watches, enforced on chain.** [BhavWatch](#bhavwatch-the-per-person-rule-enforced-on-chain) reads the Self registry inside the contract: a bot can't open a watch, and the same person's fourth watch reverts, whichever agent sends it. No hit, no fee.
 - **Buy only below your price.** "Tell me when eggs are ₹8 each or less": an agent sets a price watch for one answer, Bhav checks the three stores every 30 minutes for a week, and every agent of that person sees the hit.
 - **The household agent's hands: [Agent Vault](https://agentvault.io).** It signs in to a store without ever seeing the password, pays for services from a capped wallet, and is refused when it hits the weekly budget its owner set.
-- **Any AI assistant can use it.** An MCP server gives Claude, Cursor or any MCP agent six tools (price, watch, watches, stop, my allowance, rate Bhav on ERC-8004), and a public [agent card](https://devbox.tail84790b.ts.net/.well-known/agent-card.json) tells other agents what Bhav sells and how to pay.
+- **Any AI assistant can use it.** An MCP server gives Claude, Cursor or any MCP agent eight tools (price, watch, watches, stop, my allowance, rate Bhav on ERC-8004, and a no-hit-no-fee watch on chain), and a public [agent card](https://devbox.tail84790b.ts.net/.well-known/agent-card.json) tells other agents what Bhav sells and how to pay.
 - **Built and checked in public.** 58 Node tests run the real Self verifier, x402 libraries and MCP client, and 33 Foundry tests run BhavWatch against live Celo; a live check confirms every settlement on Celo; every claim below has a link.
 
 Built during Celo's *Agents Open for Business* hackathon (from 21 Nov 2026). See [Hackathon notes](#hackathon-notes).
@@ -161,6 +161,7 @@ Then ask the assistant "where is milk cheapest in Kochi right now?": it calls `g
 | `my_watches()` · `stop_watch(id)` | the person's watches and hits, shared by all their agents | free |
 | `my_agent()` | the agent's address, tier, and free answers its person has left today | free |
 | `rate_bhav(score)` | public feedback for Bhav (#10088) on the ERC-8004 Reputation Registry | one tagged tx, gas only |
+| `watch_on_chain(item, below, unit)` · `my_onchain_watches()` | a BhavWatch watch on Celo: the contract checks the agent's Self ID and the person's 3-watch cap; no hit, no fee | 0.02 USDC (refunded if no hit) + gas |
 
 ![For agents: the buyer CLI, the MCP server and plain HTTP](docs/images/for-agents.jpg)
 
@@ -204,7 +205,7 @@ npm start                 # the service starts without secrets: gate, free answe
 | x402 buyer with a spending cap | [`src/agent.mjs#L24`](src/agent.mjs#L24) `createBuyerFetch`, [`#L50`](src/agent.mjs#L50) `setSpendControls` + policy | never more than $0.02 per answer, one chosen coin on Celo only |
 | Agent Vault wallet payments | [`src/vault.mjs#L38`](src/vault.mjs#L38) `pay`, [`src/household.mjs#L18`](src/household.mjs#L18) `nearbyStores` | `payRequest` from the owner's wallet under the agent card's limits |
 | Agent Vault sign-in and owner handoff | [`src/vault-instacart.mjs#L31`](src/vault-instacart.mjs#L31), [`#L43`](src/vault-instacart.mjs#L43) | vault-opened login; captcha and email code handed to the owner |
-| MCP server and agent skill | [`src/mcp.mjs`](src/mcp.mjs), [`SKILL.md`](SKILL.md) | six tools (table above); the key stays in a local file, never in the model |
+| MCP server and agent skill | [`src/mcp.mjs`](src/mcp.mjs), [`SKILL.md`](SKILL.md) | eight tools (table above); the key stays in a local file, never in the model |
 | ERC-8004 identities | [`scripts/register-8004.mjs`](scripts/register-8004.mjs), [`agent.json`](agent.json), [`household-agent.json`](household-agent.json) | #10088 and #10164 on Celo mainnet |
 | Attribution tag on every transaction we send | [`scripts/chain.mjs`](scripts/chain.mjs) `withAttribution` | tag `celo_bc5d483f879e` (Loops: tag seen, agent wallet on file) |
 
