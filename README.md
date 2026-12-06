@@ -80,6 +80,8 @@ flowchart LR
 
 ![The live demo: one question, three shops, priced per piece and compared with the usual price](docs/images/live-demo.jpg)
 
+![How it pays: prove a human, free answers by who you are, then one cent](docs/images/tiers.jpg)
+
 ## Try it
 
 ### 1. On the website (no setup)
@@ -130,6 +132,8 @@ Then ask the assistant "where is milk cheapest in Kochi right now?": it calls `g
 | `my_watches()` · `stop_watch(id)` | the person's watches and hits, shared by all their agents | free |
 | `my_agent()` | the agent's address, tier, and free answers its person has left today | free |
 | `rate_bhav(score)` | public feedback for Bhav (#10088) on the ERC-8004 Reputation Registry | one tagged tx, gas only |
+
+![For agents: the buyer CLI, the MCP server and plain HTTP](docs/images/for-agents.jpg)
 
 Live run through MCP on 6 Dec 2026: "tell me when 30 eggs are ₹8 each or less" → `watch_price` → watch `310f94cc`, eggs at ₹8.47 on Blinkit, checked every 30 minutes until 13 Dec.
 
