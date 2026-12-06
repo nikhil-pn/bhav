@@ -99,7 +99,7 @@ export async function requestReset(page, login, log = () => {}) {
   await page.fill('#user_login', login.tokens.email);
   const h = await captchaToOwner(page, log);
   if (h && !['solved', 'completed'].includes(h.outcome)) return { ok: false, step: 'captcha_' + h.outcome };
-  await page.click('form.woocommerce-ResetPassword button[type="submit"], button[value="Reset password"]');
+  await page.click('form.woocommerce-ResetPassword button[type="submit"]');   // Agent Vault refuses [value=…] selectors
   await sleep(5000);
   const seen = await page.observe().catch(() => ({}));
   log('reset_requested', { siteError: (seen.errorText || []).join(' ').slice(0, 160) || null });
@@ -114,7 +114,7 @@ export async function setPassword(page, link, login, log = () => {}) {
   await page.fill('#password_2', login.tokens.password);
   const h = await captchaToOwner(page, log);
   if (h && !['solved', 'completed'].includes(h.outcome)) return { ok: false, step: 'captcha_' + h.outcome };
-  await page.click('form.woocommerce-ResetPassword button[type="submit"], button[value="Save"]');
+  await page.click('form.woocommerce-ResetPassword button[type="submit"]');
   log('password_set_submitted');
   await sleep(5000);
   return { ok: true };
