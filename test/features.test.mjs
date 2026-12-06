@@ -278,3 +278,14 @@ test('…and pays a seller that is Self-verified (the check is cached per payee)
   assert.deepEqual(buyer.payeeChecks.get(PAY_TO), { ok: true, agentId: '211' });
   assert.equal(bhav.facilitator.settled.length, 2);
 });
+
+test('/v1/me shows when the human proof expires, and a watch never outlives it', async () => {
+  const bhav = await startBhav();
+  const inTwoDays = Math.floor(Date.now() / 1000) + 2 * 86400;
+  const a = buyerFor(newAgent({ human: 9110, expiresAt: inTwoDays }));
+  const me = (await get(a, `${bhav.base}/v1/me`)).body;
+  assert.equal(me.proof.expiresAt, new Date(inTwoDays * 1000).toISOString());
+  assert.ok(me.proof.daysLeft >= 1 && me.proof.daysLeft <= 2);
+  const w = (await get(a, watch(bhav, 'eggs 30', 5), { method: 'POST' })).body.watch;
+  assert.equal(w.expiresAt, new Date(inTwoDays * 1000).toISOString(), 'capped at the proof expiry, not 7 days');
+});
