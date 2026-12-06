@@ -17,11 +17,25 @@ curl -s https://devbox.tail84790b.ts.net/v1/stats
 # → totals (answers, free, paid, refused, humans, agents, usdcEarned) + settlements with tx hashes
 ```
 
+curl -s https://devbox.tail84790b.ts.net/.well-known/agent-card.json
+# → skills, tiers (household 5/day, standard 3/day), x402 terms (payTo, USDC + USD₮ on eip155:42220), ERC-8004 #10088, Self #211
+
+curl -s https://devbox.tail84790b.ts.net/v1/reputation
+# → Bhav's summary on the ERC-8004 Reputation Registry (0x8004BAa1…9b63), read live from Celo
+```
+
 ## 2. See the gate refuse a bot
 
 ```bash
 curl -si "https://devbox.tail84790b.ts.net/v1/quote?q=eggs" | head -1
 # → HTTP/2 403   {"error":"human_backed_agents_only", …}
+curl -si -X POST "https://devbox.tail84790b.ts.net/v1/watch?q=eggs&below=8" | head -1   # → 403 too
+```
+
+## 2b. Two agents, one person, one allowance (needs our keys; output in README "Try it" 2b)
+
+```bash
+npm run demo:two-agents -- --pay   # bot 403 · A and B (Self #212, #211) show the same human and the same count · then A pays x402
 ```
 An agent without a [Self Agent ID](https://docs.self.xyz/docs/agent-id/overview/) is never served.
 A signed request from an agent that is not human-backed gets `403 not_a_verified_human_backed_agent`.
@@ -42,13 +56,21 @@ The buyer refuses to sign more than $0.02 per answer (`BHAV_BUYER_MAX`, USDC bas
 ## 3b. Or as MCP tools
 
 ```bash
-claude mcp add bhav -- node "$PWD/src/mcp.mjs"   # tools: get_price, my_agent (see SKILL.md)
+claude mcp add bhav -- node "$PWD/src/mcp.mjs"   # tools: get_price, watch_price, my_watches, stop_watch, my_agent, rate_bhav (see SKILL.md)
+```
+
+## 3c. Price watches and the shared allowance (signed like a quote)
+
+```bash
+POST /v1/watch?q=eggs%2030&below=8   # costs one answer (free or x402) → 201 {watch:{id, status:"watching", lastPrice, unit:"per piece"}}
+GET  /v1/watches                      # the person's watches (any of their agents), free
+GET  /v1/me                           # tier, freeLeftToday (shared by all agents of the person), free
 ```
 
 ## 4. Run the tests
 
 ```bash
-npm ci && npm test      # 36 tests: the gate, the per-human quota, x402 and the Agent Vault side; no network, no keys, no money
+npm ci && npm test      # 51 tests: the gate, tiers, the per-human quota, x402, watches, the agent card, MCP end to end and the Agent Vault side; no network, no keys, no money
 npm run test:live       # read-only: live API health, the refusal, and each settlement confirmed on Celo mainnet
 ```
 
@@ -56,7 +78,8 @@ npm run test:live       # read-only: live API health, the refusal, and each sett
 
 | Piece | File | What it does |
 |---|---|---|
-| Service | `src/app.mjs` (wired by `src/server.mjs`) | Self Agent ID check (mainnet registry) → free quota per **human** (Self nullifier) → x402 `exact` USDC via the Celo facilitator |
+| Service | `src/app.mjs` (wired by `src/server.mjs`) | Self Agent ID check (mainnet registry) → tier from the proof (`tierOf`) → free quota per **human** (Self nullifier) → x402 `exact` USDC/USD₮ via the Celo facilitator; price watches; agent card |
+| Background jobs | `src/server.mjs` | watch checks every 30 min; five everyday items looked up every 15 min so answers come from a ≤20-min cache in about a second |
 | Buyer agent | `src/agent.mjs` (CLI `src/buyer.mjs`) | signs each request with its Self Agent ID key, pays x402 under a hard cap |
 | Prices | `src/prices/` | live search of the three stores by headless Chrome (reads the JSON the store page itself loads) + deal check against our price archive |
 | Identity | `scripts/register-8004.mjs`, `scripts/self-register.mjs` | ERC-8004 registration; Self Agent ID for our **own** key (wallet-free mode, key never leaves the machine) |
@@ -75,6 +98,7 @@ npm run test:live       # read-only: live API health, the refusal, and each sett
 | x402 payment settled on mainnet | tx `0x6113bb79235a96b96b362d88002cb4eec62a2d1a59f68db9cb9d2ce7b37b7090` (USDC 0.01, payer #212 → Bhav) |
 
 ## Limits, stated plainly
+- Answers for five everyday items (eggs, milk, chicken, onion, tomato) can come from a cache up to 20 minutes old; `timings.<store>.cached` in the answer says so.
 - Prices are for **Kochi** only (one delivery point per store). Stores change their pages; a store that fails is reported in `errors`, the others still answer.
 - The price history comes from our own tracker (collected since July 2026, stopped 10 Nov 2026). It is **data**, not code; all code here was written during the event. Items it never tracked answer "no history yet".
 - Self Agent ID proves a **unique human** behind an agent, not that the human is trustworthy. Aadhaar proofs are weaker than passport proofs (Self's own note).
