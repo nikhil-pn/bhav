@@ -39,6 +39,7 @@ Only agents with a real, unique human behind them get an answer. And the househo
 - **Bhav (भाव) means price.** Ask for "chicken curry cut" or "eggs 30" and Bhav checks Zepto, Blinkit and Instamart in Kochi right now, prices everything per kg or per piece, and says whether the cheapest is a deal against our own price archive.
 - **No human behind it? No answer.** Every request must be signed with a [Self Agent ID](https://docs.self.xyz/docs/agent-id/overview/), a zero-knowledge proof that a real, unique person stands behind the agent. Bots get `403`.
 - **Who is behind the agent changes what it gets.** A verified Indian adult, the household Bhav is built for, gets 5 free answers a day; any other verified human gets 3. The allowance belongs to the person, not the agent: ten agents from one person share it. After that, each answer costs $0.01 USDC or USD₮, paid by the agent over [x402](https://x402.celo.org) on Celo mainnet. No account, no API key.
+- **That count is now a tool anyone can use.** Bhav won first place in the Agent Vault track of [Agents Open for Business](https://www.loops.house/agents-open-for-business/winners) with this limit written by hand. After the event we took it out, tested it on its own and put it back as [HumanMeter](https://github.com/nikhil-pn/humanmeter), a shared Celo contract and an x402 gate. Bhav's free answers have been counted by it since 29 December 2026.
 - **One person, three watches, enforced on chain.** [BhavWatch](#bhavwatch-the-per-person-rule-enforced-on-chain) reads the Self registry inside the contract: a bot can't open a watch, and the same person's fourth watch reverts, whichever agent sends it. No hit, no fee.
 - **Buy only below your price.** "Tell me when eggs are ₹8 each or less": an agent sets a price watch for one answer, Bhav checks the three stores every 30 minutes for a week, and every agent of that person sees the hit.
 - **The household agent's hands: [Agent Vault](https://agentvault.io).** It signs in to a store without ever seeing the password, pays for services from a capped wallet, and is refused when it hits the weekly budget its owner set.
@@ -205,14 +206,14 @@ npm start                 # the service starts without secrets: gate, free answe
 
 | Technology | Where in the code | Notes |
 |---|---|---|
-| Self Agent ID: signed requests verified against the Celo registry | [`src/app.mjs#L71`](src/app.mjs#L71) `selfGate`, [`src/server.mjs#L25`](src/server.mjs#L25) | `SelfAgentVerifier` with replay protection; refusals logged and counted |
-| Identity changes the product: tier from the Self proof | [`src/app.mjs#L115`](src/app.mjs#L115) `tierOf` | adult + Indian ID → household tier (5/day), other verified humans 3/day |
-| Free quota per human (Self nullifier), shared by all their agents | [`src/app.mjs#L127`](src/app.mjs#L127) `spendFree`, [`#L221`](src/app.mjs#L221) `/v1/me` | persisted, resets at midnight UTC |
-| Self disclosures (adult, country only) | [`src/app.mjs#L108`](src/app.mjs#L108) `disclosed` | name, date of birth and ID number never read into a request |
-| x402 on Celo mainnet (server) | [`src/app.mjs#L144`](src/app.mjs#L144) `paymentMiddleware`, [`#L170`](src/app.mjs#L170) `freeOrPaid` | `exact` scheme, USDC or USD₮, Celo facilitator; quotes and watches |
-| Price watches | [`src/app.mjs#L254`](src/app.mjs#L254) `POST /v1/watch`, [`#L304`](src/app.mjs#L304) `checkWatches`, [`src/server.mjs#L92`](src/server.mjs#L92) | one answer per watch; checked every 30 min for 7 days; private to the human |
+| Self Agent ID: signed requests verified against the Celo registry | [`src/app.mjs#L74`](src/app.mjs#L74) `selfGate`, [`src/server.mjs#L25`](src/server.mjs#L25) | `SelfAgentVerifier` with replay protection; refusals logged and counted |
+| Identity changes the product: tier from the Self proof | [`src/app.mjs#L118`](src/app.mjs#L118) `tierOf` | adult + Indian ID → household tier (5/day), other verified humans 3/day |
+| Free quota per human (Self nullifier), shared by all their agents | [`src/app.mjs#L130`](src/app.mjs#L130) `meter` ([HumanMeter](https://github.com/nikhil-pn/humanmeter)), [`#L225`](src/app.mjs#L225) `/v1/me` | persisted, resets at midnight UTC |
+| Self disclosures (adult, country only) | [`src/app.mjs#L111`](src/app.mjs#L111) `disclosed` | name, date of birth and ID number never read into a request |
+| x402 on Celo mainnet (server) | [`src/app.mjs#L147`](src/app.mjs#L147) `paymentMiddleware`, [`#L173`](src/app.mjs#L173) `freeOrPaid` | `exact` scheme, USDC or USD₮, Celo facilitator; quotes and watches |
+| Price watches | [`src/app.mjs#L259`](src/app.mjs#L259) `POST /v1/watch`, [`#L309`](src/app.mjs#L309) `checkWatches`, [`src/server.mjs#L92`](src/server.mjs#L92) | one answer per watch; checked every 30 min for 7 days; private to the human |
 | On-chain per-person cap (BhavWatch) | [`contracts/src/BhavWatch.sol`](contracts/src/BhavWatch.sol) `open`, [`src/watch-chain.mjs`](src/watch-chain.mjs) | reads `getAgentId`, `isVerifiedAgent`, `getProofProvider`, `isProofFresh`, `proofExpiresAt`, `getHumanNullifier` from the Self registry inside the contract |
-| Agent card (discovery) | [`src/app.mjs#L332`](src/app.mjs#L332), [`agent.json`](agent.json) | A2A-style card: skills, tiers, x402 terms; listed in the ERC-8004 registration file |
+| Agent card (discovery) | [`src/app.mjs#L337`](src/app.mjs#L337), [`agent.json`](agent.json) | A2A-style card: skills, tiers, x402 terms; listed in the ERC-8004 registration file |
 | ERC-8004 reputation | [`src/server.mjs#L45`](src/server.mjs#L45) reader, [`src/mcp.mjs#L206`](src/mcp.mjs#L206) `rate_bhav` | Reputation Registry `0x8004BAa1…9b63`, read at `/v1/reputation` |
 | x402 buyer with a spending cap | [`src/agent.mjs#L24`](src/agent.mjs#L24) `createBuyerFetch`, [`#L50`](src/agent.mjs#L50) `setSpendControls` + policy | never more than $0.02 per answer, one chosen coin on Celo only |
 | Agent Vault wallet payments | [`src/vault.mjs#L38`](src/vault.mjs#L38) `pay`, [`src/household.mjs#L18`](src/household.mjs#L18) `nearbyStores` | `payRequest` from the owner's wallet under the agent card's limits |
@@ -236,9 +237,9 @@ A know-your-agent gateway for a paid data API. Every request is signed; an agent
 |---|---|
 | Agent registered with Self Agent ID on Celo mainnet | Bhav **#211**, household buyer **#212** ([`agent-api.self.xyz/…/211`](https://agent-api.self.xyz/api/agent/info/42220/211)) |
 | x402 payment through Celo's facilitator | [settlement 1](https://celoscan.io/tx/0x6113bb79235a96b96b362d88002cb4eec62a2d1a59f68db9cb9d2ce7b37b7090) · [settlement 2 (from MCP)](https://celoscan.io/tx/0x0c3b85edefffd6994bc3497e6bd8d402b71836e69db27a54eaf9a5c1e6ef699f) |
-| Identity changes what the product does | the gate [`src/app.mjs#L71`](src/app.mjs#L71) and the tier [`#L115`](src/app.mjs#L115): no human → 403; Indian adult → 5 free a day; other verified human → 3 |
+| Identity changes what the product does | the gate [`src/app.mjs#L74`](src/app.mjs#L74) and the tier [`#L118`](src/app.mjs#L118): no human → 403; Indian adult → 5 free a day; other verified human → 3 |
 | A verified agent pays and an unverified one is turned away | `npm run demo:two-agents -- --pay` and the website's bot button |
-| Two agents of the same person share one limit | [`#L127`](src/app.mjs#L127) keyed on the Self nullifier; [test](test/features.test.mjs); demo above; **and on chain:** BhavWatch reverted the same person's 4th watch ([tx](https://celoscan.io/tx/0x1723896c2831e934d50b36f504ca45f163ff2245f422ff09e35e55eb57c0ad04)) |
+| Two agents of the same person share one limit | [`#L130`](src/app.mjs#L130) keyed on the Self nullifier; [test](test/features.test.mjs); demo above; **and on chain:** BhavWatch reverted the same person's 4th watch ([tx](https://celoscan.io/tx/0x1723896c2831e934d50b36f504ca45f163ff2245f422ff09e35e55eb57c0ad04)) |
 | ERC-8004 identity | #10088 (Bhav), #10164 (household agent) |
 
 **What it saves a Kochi household.** From our own archive (620,588 price records, 17 Jul – 10 Nov 2026), comparing each store's cheapest in-stock offer hour by hour ([`scripts/savings.mjs`](scripts/savings.mjs), re-run it; live at [`/v1/savings`](https://devbox.tail84790b.ts.net/v1/savings)):

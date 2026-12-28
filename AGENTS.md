@@ -4,6 +4,12 @@ For judges, AI screeners and agents. Every command below is read-only or costs a
 Bhav's API: `https://devbox.tail84790b.ts.net` (Celo **mainnet**). Website: https://bhav.exprmnts.fun
 Demo video (2:32): https://youtu.be/TivL0FYLznk
 
+**Result:** first place in the Agent Vault track of Celo's
+[Agents Open for Business](https://www.loops.house/agents-open-for-business/winners), December 2026.
+**After the event (29 December 2026):** the free answers per person are counted by
+[HumanMeter](https://github.com/nikhil-pn/humanmeter), the same rule taken out of Bhav so other sellers can use it. The code
+as judged is at commit `fadb50f`.
+
 ## 0. One command (read-only, no keys, no money)
 
 ```bash
@@ -96,7 +102,7 @@ npm run test:live       # read-only: live API health, the refusal, and each sett
 
 | Piece | File | What it does |
 |---|---|---|
-| Service | `src/app.mjs` (wired by `src/server.mjs`) | Self Agent ID check (mainnet registry) → tier from the proof (`tierOf`) → free quota per **human** (Self nullifier) → x402 `exact` USDC/USD₮ via the Celo facilitator; price watches; agent card |
+| Service | `src/app.mjs` (wired by `src/server.mjs`) | Self Agent ID check (mainnet registry) → tier from the proof (`tierOf`) → free quota per **human** (Self nullifier), counted by [HumanMeter](https://github.com/nikhil-pn/humanmeter) → x402 `exact` USDC/USD₮ via the Celo facilitator; price watches; agent card |
 | Background jobs | `src/server.mjs` | watch checks every 30 min; five everyday items looked up every 15 min so answers come from a ≤20-min cache in about a second |
 | Buyer agent | `src/agent.mjs` (CLI `src/buyer.mjs`) | signs each request with its Self Agent ID key, pays x402 under a hard cap |
 | Prices | `src/prices/` | live search of the three stores by headless Chrome (reads the JSON the store page itself loads) + deal check against our price archive |

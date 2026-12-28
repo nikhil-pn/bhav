@@ -6,7 +6,7 @@
 //   1. Self Agent ID check (signed x-self-agent-* headers, verified against the Self registry).
 //      No human behind the agent → 403, never served.
 //   2. Free quota per HUMAN (the Self nullifier), not per agent: one person cannot multiply
-//      their free quota by spinning up more agents.
+//      their free quota by spinning up more agents. HumanMeter keeps the count.
 //   3. Over the quota → x402: $0.01 USDC per answer, settled on Celo by the facilitator.
 //   Identity changes the product: a verified Indian adult (the households Bhav is for) gets the
 //   household tier (more free answers); any other verified human gets the standard tier.
@@ -18,7 +18,9 @@
 import express from 'express';
 import { appendFileSync, mkdirSync, readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { join } from 'node:path';
-import { randomUUID } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
+import { Gate } from 'humanmeter';
+import { SqliteStore } from 'humanmeter/sqlite';
 import { getAddress } from 'viem';
 import { paymentMiddleware, x402ResourceServer } from '@x402/express';
 import { ExactEvmScheme } from '@x402/evm/exact/server';
@@ -35,7 +37,7 @@ export const NETWORKS = {
  * @param {object} o.verifier         SelfAgentVerifier (or anything with the same verify())
  * @param {object} o.facilitator      x402 FacilitatorClient (verify / settle / getSupported)
  * @param {(q:string)=>Promise<object>} o.quote  price lookup
- * @param {string} o.dataDir          where quota.json and events.jsonl live
+ * @param {string} o.dataDir          where meter.sqlite, meter.salt and events.jsonl live
  * @param {string} [o.priceAtomic]    USDC base units per paid answer (default 10000 = $0.01)
  * @param {number} [o.freePerDay]     free answers per human per day (default 3)
  * @param {number} [o.demoGapMs] [o.demoPerDay]  website demo lane limits
@@ -120,22 +122,17 @@ export function createApp(o) {
     return { tier: 'standard', freePerDay: FREE_PER_DAY, why: 'verified unique human' };
   }
 
-  // ── Free quota per human per day (persisted, survives restarts) ─────────────
-  const QUOTA_FILE = join(DATA, 'quota.json');
-  const quota = existsSync(QUOTA_FILE) ? JSON.parse(readFileSync(QUOTA_FILE, 'utf8')) : {};
+  // ── Free quota per human per day, counted by HumanMeter (https://github.com/nikhil-pn/humanmeter) ──
+  // One count for every agent of a person, taken before the slow price lookup, so parallel requests cannot all pass
+  // as free. Persisted, so it survives restarts. The file holds salted hashes, never a person's number.
+  const SALT_FILE = join(DATA, 'meter.salt');
+  if (!existsSync(SALT_FILE)) writeFileSync(SALT_FILE, randomBytes(24).toString('hex'), { mode: 0o600 });
+  const meter = new Gate({
+    verifier: o.verifier, store: new SqliteStore(join(DATA, 'meter.sqlite')), salt: readFileSync(SALT_FILE, 'utf8'),
+    free: Math.max(1, FREE_PER_DAY), windowSeconds: 86400, now: () => now().getTime(),
+  });
   const today = () => now().toISOString().slice(0, 10);
-  const used = (human) => (quota[today()]?.[human] ?? 0);
-  function spendFree(human) {
-    const d = (quota[today()] ||= {});
-    d[human] = (d[human] ?? 0) + 1;
-    for (const k of Object.keys(quota)) if (k < today()) delete quota[k];
-    writeFileSync(QUOTA_FILE, JSON.stringify(quota));
-  }
-  /** Give back a free answer reserved for a request that then failed. */
-  function returnFree(human) {
-    const d = quota[today()];
-    if (d?.[human]) { d[human] -= 1; writeFileSync(QUOTA_FILE, JSON.stringify(quota)); }
-  }
+  const usedToday = (agent) => meter.used('answer', BigInt(agent.human));
 
   // ── x402 (only reached when the human's free quota is used up) ──────────────
   const resourceServer = new x402ResourceServer(o.facilitator);
@@ -155,7 +152,7 @@ export function createApp(o) {
   }, resourceServer);
   const priceText = `$${Number(PRICE_ATOMIC) / 1e6} ${X402.usdt ? 'USDC or USD₮' : 'USDC'}`;
   const billingOf = (req) => (req.bhavFree
-    ? { kind: 'free', tier: tierOf(req.agent).tier, freeLeftToday: Math.max(0, tierOf(req.agent).freePerDay - used(req.agent.human)) }
+    ? { kind: 'free', tier: tierOf(req.agent).tier, freeLeftToday: req.bhavFree.left }
     : { kind: 'paid', price: priceText, network: X402.caip });
   // Free while the human has answers left today, otherwise x402.
   // When in the day an item is usually cheapest, from the archive analysis (o.savings). Says so plainly when there is
@@ -173,10 +170,9 @@ export function createApp(o) {
       : { item: name, pattern: true, cheapestAround: best.hour, median: best.medianCheapest, dearestAround: worst.hour, medianAtDearest: worst.medianCheapest, gapPct, unit: it.unit, basis };
   }
 
-  const freeOrPaid = (req, res, next) => {
-    // Reserve the free answer NOW (before the slow price lookup), so parallel requests from one person cannot all
-    // pass as free; it is given back if the lookup fails.
-    if (used(req.agent.human) < tierOf(req.agent).freePerDay) { spendFree(req.agent.human); req.bhavFree = true; return next(); }
+  const freeOrPaid = async (req, res, next) => {
+    const d = await meter.count('answer', BigInt(req.agent.human), tierOf(req.agent).freePerDay);
+    if (d.kind === 'free') { req.bhavFree = d; return next(); }
     return paid(req, res, next);
   };
 
@@ -220,20 +216,21 @@ export function createApp(o) {
         agent: { address: req.agent.address, selfAgentId: req.agent.agentId, human: { adult: req.agent.adult, country: req.agent.country } },
       });
     } catch (e) {
-      if (req.bhavFree) returnFree(req.agent.human);
+      await req.bhavFree?.giveBack();
       res.status(502).json({ error: 'price_lookup_failed', message: String(e.message || e) });
     }
   });
 
   // ── Who am I to Bhav: tier and free answers left, shared by every agent of the same human ──
-  app.get('/v1/me', selfGate, (req, res) => {
+  app.get('/v1/me', selfGate, async (req, res) => {
     const t = tierOf(req.agent);
+    const used = await usedToday(req.agent);
     const watches = Object.values(watchStore).filter((w) => w.human === req.agent.human && w.status === 'watching').length;
     res.json({
       agent: req.agent.address, selfAgentId: req.agent.agentId,
       human: { id: req.agent.human.slice(0, 12), adult: req.agent.adult, country: req.agent.country, agentsRegistered: Number(req.agent.agentsOfHuman) },
       tier: t.tier, why: t.why, freePerDay: t.freePerDay,
-      freeUsedToday: used(req.agent.human), freeLeftToday: Math.max(0, t.freePerDay - used(req.agent.human)),
+      freeUsedToday: used, freeLeftToday: Math.max(0, t.freePerDay - used),
       note: 'The free answers belong to the human, not the agent: every agent of this person shares them.',
       afterThat: `${priceText} per answer over x402 on Celo (${X402.caip})`,
       watches: { active: watches, max: MAX_WATCHES },
@@ -290,7 +287,7 @@ export function createApp(o) {
       res.status(201).json({ watch: publicWatch(w), now: a.answer, billing: billingOf(req),
         next: w.status === 'hit' ? 'Already at or below your target.' : `Bhav checks it about every 30 minutes until ${w.expiresAt}. Poll GET /v1/watches.` });
     } catch (e) {
-      if (req.bhavFree) returnFree(req.agent.human);
+      await req.bhavFree?.giveBack();
       res.status(502).json({ error: 'price_lookup_failed', message: String(e.message || e) });
     }
   });

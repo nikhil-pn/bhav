@@ -20,7 +20,7 @@ if (!process.env.X402_API_KEY) console.warn('X402_API_KEY not set: free answers 
 
 // Humans are proven on Celo mainnet (real passports / Aadhaar), and payments settle on Celo mainnet.
 // sybilLimit(10): accept up to 10 agents per person, so a household can run several agents; the free
-// allowance is still ONE per person, because it is keyed on the Self nullifier (src/app.mjs spendFree).
+// allowance is still ONE per person, because it is keyed on the Self nullifier (HumanMeter, src/app.mjs).
 // includeCredentials(): read the human's disclosed age and nationality (src/app.mjs uses only those two).
 const verifier = SelfAgentVerifier.create().network('mainnet').sybilLimit(10).includeCredentials().build();
 
